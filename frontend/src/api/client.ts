@@ -26,7 +26,6 @@ export interface WeightEntry {
 
 export interface SubjectEntry {
   course: "curso1" | "curso2";
-  type: "oblig" | "opcion" | "optativa";
   subject: string;
   weights: WeightEntry[];
   depends_on: string[];
