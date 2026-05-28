@@ -43,7 +43,7 @@ def _build_instance_lp(
 
 def _parse_plan(atoms: list[clingo.Symbol], score: int | None = None) -> Plan:
     modality: str = ""
-    raw_subjects: list[tuple[str, str, str]] = []
+    raw_subjects: list[tuple[str, str]] = []
     raw_weights: dict[str, list[WeightEntry]] = {}
     raw_deps: dict[str, list[str]] = {}
 
@@ -51,11 +51,10 @@ def _parse_plan(atoms: list[clingo.Symbol], score: int | None = None) -> Plan:
         if atom.name == "s_mod" and len(atom.arguments) == 1:
             modality = str(atom.arguments[0]).strip('"')
 
-        elif atom.name == "s" and len(atom.arguments) == 3:
+        elif atom.name == "s" and len(atom.arguments) == 2:
             course = str(atom.arguments[0])
-            kind = str(atom.arguments[1])
-            subject = str(atom.arguments[2]).strip('"')
-            raw_subjects.append((course, kind, subject))
+            subject = str(atom.arguments[1]).strip('"')
+            raw_subjects.append((course, subject))
 
         elif atom.name == "dependencia" and len(atom.arguments) == 2:
             s2 = str(atom.arguments[0]).strip('"')
@@ -75,7 +74,7 @@ def _parse_plan(atoms: list[clingo.Symbol], score: int | None = None) -> Plan:
             weights=raw_weights.get(subject, []),
             depends_on=raw_deps.get(subject, []) if course == "curso2" else [],
         )
-        for course, _kind, subject in raw_subjects
+        for course, subject in raw_subjects
     ]
 
     degree_totals: dict[str, int] = {}
@@ -122,7 +121,7 @@ def _solve_open_picks(
     last_atoms: list[clingo.Symbol] = []
     with ctl.solve(yield_=True) as handle:
         for model in handle:
-            last_atoms = list(model.symbols(atoms=True))
+            last_atoms = list(model.symbols(shown=True))
 
     raw: dict[str, list[str]] = {}
     for atom in last_atoms:
@@ -154,7 +153,7 @@ def solve(request: SolveRequest) -> SolveResponse | None:
     with ctl.solve(yield_=True) as handle:
         for model in handle:
             if model.optimality_proven:
-                optimal_plans.append((list(model.cost), list(model.symbols(atoms=True))))
+                optimal_plans.append((list(model.cost), list(model.symbols(shown=True))))
 
     if not optimal_plans:
         logger.debug('no valid plan found')
