@@ -236,9 +236,16 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
                   className="rounded-xl px-3 py-2 flex flex-col gap-1 bg-gray-100 border border-gray-200"
                   style={{ borderLeftColor: s2Color?.pin, borderLeftWidth: "6px" }}
                 >
-                  <span className="text-sm font-semibold text-gray-800">
-                    {formatSubject(s2.subject)}
-                  </span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-semibold text-gray-800">
+                      {formatSubject(s2.subject)}
+                    </span>
+                    {openPicksBySubject[s2.subject] && (
+                      <div className="flex gap-1">
+                        {openPicksBySubject[s2.subject].map((t) => <TypeBadge key={t} type={t} />)}
+                      </div>
+                    )}
+                  </div>
                   {nonZeroWeights.length > 0 && (
                     <div className="flex flex-wrap gap-1">
                       {nonZeroWeights.map((w) => {

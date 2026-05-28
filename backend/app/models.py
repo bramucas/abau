@@ -34,7 +34,6 @@ class OpenPick(BaseModel):
 
 class SubjectEntry(BaseModel):
     course: Literal["curso1", "curso2"]
-    type: Literal["oblig", "opcion", "optativa"]
     subject: str
     weights: list[WeightEntry] = []
     depends_on: list[str] = []

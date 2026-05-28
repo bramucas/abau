@@ -15,5 +15,5 @@
 % :- not s(curso2, "fisica").
 % :- not s(curso2, "empresa_e_deseño_de_modelos_de_negocio").
 
-open_pick(Asig, T) :- s(curso1, T, Asig).
+open_pick(Asig, T) :- s(_, T, Asig).
 #show open_pick/2.

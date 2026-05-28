@@ -71,12 +71,11 @@ def _parse_plan(atoms: list[clingo.Symbol], score: int | None = None) -> Plan:
     subjects = [
         SubjectEntry(
             course=course,
-            type=kind,
             subject=subject,
             weights=raw_weights.get(subject, []),
             depends_on=raw_deps.get(subject, []) if course == "curso2" else [],
         )
-        for course, kind, subject in raw_subjects
+        for course, _kind, subject in raw_subjects
     ]
 
     degree_totals: dict[str, int] = {}
