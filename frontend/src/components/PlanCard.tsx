@@ -161,7 +161,7 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
               {isPinned ? (
                 <div className="rounded-xl px-3 py-2 flex flex-col gap-1 bg-gray-100 border border-gray-200">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-gray-800">{formatSubject(s1.subject)}</span>
+                    <span className="text-xs lg:text-sm font-semibold text-gray-800">{formatSubject(s1.subject)}</span>
                     <span className="flex gap-0.5 shrink-0">
                       {pinColors.map((color, idx) => (
                         <span
@@ -221,7 +221,7 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
                           className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-700 flex items-center justify-between gap-2"
                           onClick={() => { const np = { ...picks, [i]: pick.subject }; setPicks(np); setOpenSlot(null); setLocalOpenPicks([...localOpenPicks, pick]); refreshOpenPicks(np); }}
                         >
-                          <span>{formatSubject(pick.subject)}</span>
+                          <span className="text-xs lg:text-sm">{formatSubject(pick.subject)}</span>
                           <span className="flex gap-1 shrink-0">
                             {pick.types.map((t) => <TypeBadge key={t} type={t} />)}
                           </span>
@@ -256,7 +256,7 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
                         return (
                           <span
                             key={w.degree}
-                            className="text-xs px-1.5 py-0.5 rounded font-semibold capitalize"
+                            className="text-[10px] lg:text-xs px-1.5 py-0.5 rounded font-semibold capitalize whitespace-nowrap"
                             style={{
                               background: isDouble ? (dc?.bgStrong ?? "#e5e7eb") : (dc?.bg ?? "#f3f4f6"),
                               color: dc?.text ?? "#374151",
@@ -293,7 +293,7 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
                 return isPinned ? (
                   <div key={i} className="rounded-xl px-3 py-2 flex flex-col gap-1 bg-gray-100 border border-gray-200">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-gray-800">{formatSubject(s1.subject)}</span>
+                      <span className="text-xs lg:text-sm font-semibold text-gray-800">{formatSubject(s1.subject)}</span>
                       <span className="flex gap-0.5 shrink-0">
                         {pinColors.map((color, idx) => (
                           <span
@@ -325,7 +325,7 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
                       {selected ? (
                         <>
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-sm font-semibold text-gray-800">{formatSubject(selected)}</span>
+                            <span className="text-xs lg:text-sm font-semibold text-gray-800">{formatSubject(selected)}</span>
                             <button
                               className="p-0.5 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-200 transition-colors shrink-0"
                               onClick={(e) => { e.stopPropagation(); const np = { ...picks, [i]: "" }; setPicks(np); setOpenSlot(null); refreshOpenPicks(np); }}
@@ -353,7 +353,7 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
                             className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-700 flex items-center justify-between gap-2"
                             onClick={() => { const np = { ...picks, [i]: pick.subject }; setPicks(np); setOpenSlot(null); setLocalOpenPicks([...localOpenPicks, pick]); refreshOpenPicks(np); }}
                           >
-                            <span>{formatSubject(pick.subject)}</span>
+                            <span className="text-xs lg:text-sm">{formatSubject(pick.subject)}</span>
                             <span className="flex gap-1 shrink-0">
                               {pick.types.map((t) => <TypeBadge key={t} type={t} />)}
                             </span>
@@ -383,7 +383,7 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
                     style={{ borderLeftColor: s2Color?.pin, borderLeftWidth: "6px" }}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-gray-800">
+                      <span className="text-xs lg:text-sm font-semibold text-gray-800">
                         {formatSubject(s2.subject)}
                       </span>
                       {openPicksBySubject[s2.subject] && (
@@ -400,7 +400,7 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
                           return (
                             <span
                               key={w.degree}
-                              className="text-xs px-1.5 py-0.5 rounded font-semibold capitalize"
+                              className="text-[10px] lg:text-xs px-1.5 py-0.5 rounded font-semibold capitalize whitespace-nowrap"
                               style={{
                                 background: isDouble ? (dc?.bgStrong ?? "#e5e7eb") : (dc?.bg ?? "#f3f4f6"),
                                 color: dc?.text ?? "#374151",
