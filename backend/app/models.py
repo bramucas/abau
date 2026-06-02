@@ -28,6 +28,7 @@ class DegreeScore(BaseModel):
 
 
 class OpenPick(BaseModel):
+    course: Literal["curso1", "curso2"]
     subject: str
     types: list[Literal["oblig", "opcion", "optativa"]]
 

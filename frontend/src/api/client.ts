@@ -32,6 +32,7 @@ export interface SubjectEntry {
 }
 
 export interface OpenPick {
+  course: "curso1" | "curso2";
   subject: string;
   types: ("oblig" | "opcion" | "optativa")[];
 }
