@@ -136,7 +136,7 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
 
       <div ref={containerRef} className="space-y-6">
         {/* Desktop: 2-column grid */}
-        <div className="hidden md:grid grid-cols-2 gap-x-4 gap-y-2">
+        <div className="hidden lg:grid grid-cols-1 lg:grid-cols-2 gap-x-4 gap-y-2">
           {/* column headers */}
           <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
             1º Bacharelato
@@ -278,8 +278,8 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
           })}
         </div>
 
-        {/* Mobile: vertical layout */}
-        <div className="md:hidden space-y-4">
+        {/* Mobile & Tablet portrait: vertical layout */}
+        <div className="lg:hidden space-y-4">
           <div>
             <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
               1º Bacharelato
