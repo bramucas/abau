@@ -349,6 +349,7 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
                       {openSlot === i && (
                         <div className="absolute top-full left-0 right-0 z-20 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg max-h-52 overflow-y-auto">
                           {localOpenPicks.filter((pick) => {
+                            if (pick.course !== "curso1") return false;
                             if (pinnedSubjects.has(pick.subject)) return false;
                             const otherPicks = Object.entries(picks).filter(([k]) => Number(k) !== i).map(([, v]) => v);
                             return !otherPicks.includes(pick.subject);
@@ -473,6 +474,7 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
             }}
             options={localOpenPicks
               .filter((pick) => {
+                if (pick.course !== "curso1") return false;
                 if (pinnedSubjects.has(pick.subject)) return false;
                 const otherPicks = Object.entries(picks)
                   .filter(([k]) => Number(k) !== modalSlotIndex)

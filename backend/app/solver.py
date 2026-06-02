@@ -123,14 +123,15 @@ def _solve_open_picks(
         for model in handle:
             last_atoms = list(model.symbols(shown=True))
 
-    raw: dict[str, list[str]] = {}
+    raw: dict[tuple[str, str], list[str]] = {}
     for atom in last_atoms:
-        if atom.name == "open_pick" and len(atom.arguments) == 2:
-            subject = str(atom.arguments[0]).strip('"')
+        if atom.name == "open_pick" and len(atom.arguments) == 3:
+            course = str(atom.arguments[0])
             kind = str(atom.arguments[1])
-            raw.setdefault(subject, []).append(kind)
+            subject = str(atom.arguments[2]).strip('"')
+            raw.setdefault((course, subject), []).append(kind)
 
-    open_picks = [OpenPick(subject=s, types=t) for s, t in raw.items()]
+    open_picks = [OpenPick(course=course, subject=subject, types=types) for (course, subject), types in raw.items()]
 
     logger.debug("open_picks for %s: %d", curso2_subjects, len(open_picks))
     return open_picks
