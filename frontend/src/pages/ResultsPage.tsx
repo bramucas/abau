@@ -36,12 +36,12 @@ export default function ResultsPage({ response, preferences, onBack }: Props) {
         </div>
 
         {plans.length > 1 && (
-          <div className="flex gap-2 mb-6 overflow-x-auto pb-1">
+          <div className="grid grid-cols-3 lg:flex gap-2 mb-6 lg:overflow-x-auto lg:pb-1">
             {plans.map((_, i) => (
               <button
                 key={i}
                 onClick={() => setActive(i)}
-                className={`shrink-0 px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
+                className={`lg:shrink-0 px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
                   active === i
                     ? "bg-indigo-600 text-white shadow-sm"
                     : "bg-white text-gray-500 hover:bg-indigo-50 border border-gray-200"
