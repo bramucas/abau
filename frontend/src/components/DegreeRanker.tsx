@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronUp, GripVertical, Search, X } from "lucide-react";
+import { SelectModal } from "./SelectModal";
 
 interface Props {
   degrees: string[];
@@ -12,6 +13,7 @@ const MAX_DEGREES = 5;
 export default function DegreeRanker({ degrees, selected, onChange }: Props) {
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const ref = useRef<HTMLDivElement>(null);
@@ -56,7 +58,8 @@ export default function DegreeRanker({ degrees, selected, onChange }: Props) {
 
   return (
     <div>
-      <div ref={ref} className="relative mb-4">
+      {/* Desktop: inline dropdown */}
+      <div ref={ref} className="hidden lg:block relative mb-4">
         <div className={`flex items-center gap-2 border rounded-lg px-3 py-2 transition ${
           selected.length >= MAX_DEGREES
             ? "border-amber-300 bg-amber-50"
@@ -91,6 +94,17 @@ export default function DegreeRanker({ degrees, selected, onChange }: Props) {
           </div>
         )}
       </div>
+
+      {/* Mobile: modal trigger button */}
+      {selected.length < MAX_DEGREES && (
+        <button
+          onClick={() => setModalOpen(true)}
+          className="lg:hidden w-full mb-4 flex items-center gap-2 border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 hover:border-indigo-400 hover:bg-indigo-50 transition-colors"
+        >
+          <Search size={15} className="text-gray-400 shrink-0" />
+          <span>Buscar carreira...</span>
+        </button>
+      )}
 
       {selected.length > 0 ? (
         <div className="space-y-2">
@@ -150,6 +164,19 @@ export default function DegreeRanker({ degrees, selected, onChange }: Props) {
           Engade polo menos unha carreira para continuar
         </p>
       )}
+
+      {/* Mobile modal for degree selection */}
+      <SelectModal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        onSelect={(degree) => add(degree)}
+        options={filtered.map((d) => ({
+          label: d,
+          value: d,
+        }))}
+        title="Select degree"
+        searchPlaceholder="Search degrees..."
+      />
     </div>
   );
 }
