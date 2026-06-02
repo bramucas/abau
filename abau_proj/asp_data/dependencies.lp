@@ -1,52 +1,47 @@
 % dependencias obligatorias de segundo con primero
 % dependencia(A2, A1) la asignatura de segundo A2, depende obligatoriamente de la de primero A1
-dependencia("lingua_castela_e_literatura_ii", "lingua_castela_e_literatura_i").
-dependencia("lingua_galega_e_literatura_ii", "lingua_galega_e_literatura_i").
-dependencia("lingua_extranxeira_ii", "lingua_extranxeira_i").
+dependencia("Lingua Castelá e Literatura II", "Lingua Castelá e Literatura I").
+dependencia("Lingua Galega e Literatura II", "Lingua Galega e Literatura I").
+dependencia("Lingua Estranxeira II", "Lingua Estranxeira I").
 
 % ciencias %%%
 
 %% 2A
-dependencia("matematicas_ii", "matematicas_i").
-% ojo también de humanidades
-dependencia("matematicas_aplicadas_as_ciencias_sociais_ii", "matematicas_aplicadas_as_ciencias_sociais_i").
-dependencia("matematicas_aplicadas_as_ciencias_sociais_ii", "matematicas_i").
+dependencia("Matemáticas II", "Matemáticas I").
+% también de humanidades
+dependencia("Matemáticas Aplicadas ás Ciencias Sociais II", "Matemáticas Aplicadas ás Ciencias Sociais I").
+dependencia("Matemáticas Aplicadas ás Ciencias Sociais II", "Matemáticas I").
 %% 2B
-dependencia("bioloxia", "bioloxia_e_xeoloxia_e_ciencias_ambientais").
-dependencia("xeoloxia_e_ciencias_ambientais", "bioloxia_e_xeoloxia_e_ciencias_ambientais").
-dependencia("fisica", "fisica_y_quimica").
-dependencia("debuxo_tecnico_ii", "debuxo_tecnico_i").
-dependencia("quimica", "fisica_y_quimica").
-dependencia("tecnoloxia_e_enxeñaria_ii", "tecnoloxia_e_enxeñaria_i").
+dependencia("Bioloxía", "Bioloxía, Xeoloxía e Ciencias Ambientais").
+dependencia("Xeoloxía e Ciencias Ambientais", "Bioloxía, Xeoloxía e Ciencias Ambientais").
+dependencia("Física", "Física e Química").
+dependencia("Debuxo Técnico II", "Debuxo Técnico I").
+dependencia("Química", "Física e Química").
+dependencia("Tecnoloxía e Enxeñaría II", "Tecnoloxía e Enxeñaría I").
 
 
 % visual arts %%%
 %% 2A
-dependencia("debuxo_artistico_ii", "debuxo_artistico_i").
+dependencia("Debuxo Artístico II", "Debuxo Artístico I").
 
 %% 2B
-dependencia("debuxo_tecnico_aplicado_as_artes_plasticas_e_ao_deseño_ii", "debuxo_tecnico_aplicado_as_artes_plasticas_e_ao_deseño_i").
-dependencia("debuxo_tecnico_aplicado_as_artes_plasticas_e_ao_deseño_ii", "debuxo_tecnico_i").
+dependencia("Debuxo Técnico Aplicado ás Artes Plásticas e ao Deseño II", "Debuxo Técnico Aplicado ás Artes Plásticas e ao Deseño I").
+dependencia("Debuxo Técnico Aplicado ás Artes Plásticas e ao Deseño II", "Debuxo Técnico I").
 
 
 % musical arts %%%
 %% 2A
-dependencia("analise_musical_ii", "analise_musical_i").
-dependencia("artes_escenicas_ii", "artes_escenicas_i").
+dependencia("Análise Musical II", "Análise Musical I").
+dependencia("Artes Escénicas II", "Artes Escénicas I").
 %% 2B
-dependencia("coro_e_tecnica_vocal_ii", "coro_e_tecnica_vocal_i").
+dependencia("Coro e Técnica Vocal II", "Coro e Técnica Vocal I").
 
 
 % type 3 %%%
-dependencia("2ª_lingua_estranxeira_ii", "2ª_lingua_estranxeira_i").
-dependencia("tecnoloxia_da_informacion_e_da_comunicacion_ii", "tecnoloxia_da_informacion_e_da_comunicacion_i").
+dependencia("Segunda Lingua Estranxeira II", "Segunda Lingua Estranxeira I").
+dependencia("Tecnoloxías da Información e da Comunicación II", "Tecnoloxías da Información e da Comunicación I").
 
 
 % humanities %%
-dependencia("grego_ii", "grego_i").
-dependencia("latin_ii", "latin_i").
-
-
-% OR
-% dependencia(mate_aplicada2, mate1).
-% dependencia(mate_aplicada2, mate_aplicada1).
+dependencia("Grego II", "Grego I").
+dependencia("Latín II", "Latín I").
