@@ -56,11 +56,10 @@ export default function InputPage({ selected, onSelectedChange, constraints, onC
       <div className="max-w-xl mx-auto px-4 py-12">
         <div className="text-center mb-10">
           <h1 className="text-4xl font-bold text-indigo-900 tracking-tight mb-2">
-            abau
+            Escolle o teu plan de bacharelato
           </h1>
           <p className="text-gray-500 text-sm">
-            Optimiza as túas materias de Bacharelato para acadar a carreira que
-            desexas
+            Optimiza a proba de acceso á universidade para acadar a carreira que desexas
           </p>
         </div>
 
