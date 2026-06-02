@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Plus, X } from "lucide-react";
 import { Constraint, SubjectOption } from "../api/client";
-import SearchInput from "./SearchInput";
 import { SelectModal } from "./SelectModal";
 
 interface Props {
@@ -38,6 +37,7 @@ export default function ConstraintPanel({
   const [type, setType] = useState<Constraint["type"]>("force_modality");
   const [value, setValue] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
+  const [modalityModalOpen, setModalityModalOpen] = useState(false);
 
   const isModalityType = type === "force_modality" || type === "exclude_modality";
 
@@ -87,39 +87,19 @@ export default function ConstraintPanel({
 
             <div className="flex gap-2">
               {isModalityType ? (
-                <select
-                  value={value}
-                  onChange={(e) => setValue(e.target.value)}
-                  className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 focus:outline-none focus:border-indigo-400 bg-white"
+                <button
+                  onClick={() => setModalityModalOpen(true)}
+                  className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 hover:border-indigo-400 hover:bg-indigo-50 transition-colors text-left"
                 >
-                  <option value="">Seleccionar...</option>
-                  {modalities.map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
+                  {value || "Seleccionar modalidade..."}
+                </button>
               ) : (
-                <>
-                  {/* Desktop: SearchInput */}
-                  <div className="hidden lg:block flex-1">
-                    <SearchInput
-                      options={subjectOptions}
-                      value={value}
-                      onChange={setValue}
-                      placeholder="Nome interno da materia..."
-                      className="flex-1"
-                    />
-                  </div>
-
-                  {/* Mobile: modal trigger button */}
-                  <button
-                    onClick={() => setModalOpen(true)}
-                    className="lg:hidden flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 hover:border-indigo-400 hover:bg-indigo-50 transition-colors text-left"
-                  >
-                    {value ? value.replace(/_/g, " ") : "Seleccionar materia..."}
-                  </button>
-                </>
+                <button
+                  onClick={() => setModalOpen(true)}
+                  className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 hover:border-indigo-400 hover:bg-indigo-50 transition-colors text-left"
+                >
+                  {value ? value.replace(/_/g, " ") : "Seleccionar materia..."}
+                </button>
               )}
 
               <button
@@ -158,7 +138,7 @@ export default function ConstraintPanel({
         </div>
       )}
 
-      {/* Mobile modal for subject selection */}
+      {/* Modal for subject selection */}
       {!isModalityType && (
         <SelectModal
           isOpen={modalOpen}
@@ -174,6 +154,24 @@ export default function ConstraintPanel({
           }))}
           title="Select subject"
           searchPlaceholder="Search subjects..."
+        />
+      )}
+
+      {/* Modal for modality selection */}
+      {isModalityType && (
+        <SelectModal
+          isOpen={modalityModalOpen}
+          onClose={() => setModalityModalOpen(false)}
+          onSelect={(modality) => {
+            setValue(modality);
+            setModalityModalOpen(false);
+          }}
+          options={modalities.map((m) => ({
+            label: m,
+            value: m,
+          }))}
+          title="Select modality"
+          searchPlaceholder="Search modalities..."
         />
       )}
     </div>
