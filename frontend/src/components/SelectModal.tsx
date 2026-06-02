@@ -40,9 +40,9 @@ export function SelectModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-black/50">
-      {/* Bottom sheet modal */}
-      <div className="ml-auto flex flex-col bg-white rounded-t-2xl max-h-[80vh] w-full sm:max-w-md sm:rounded-2xl sm:m-auto sm:max-h-96">
+    <div className="fixed inset-0 z-50 flex items-end lg:items-center justify-center bg-black/50">
+      {/* Mobile: bottom sheet | Desktop: centered modal */}
+      <div className="flex flex-col bg-white rounded-t-2xl lg:rounded-2xl max-h-[80vh] w-full lg:max-w-md lg:max-h-96">
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 shrink-0">
           <h3 className="text-sm font-semibold text-gray-900">{title}</h3>
