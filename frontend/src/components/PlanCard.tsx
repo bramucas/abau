@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Pin, X } from "lucide-react";
 import { DegreePreference, DegreeScore, OpenPick, Plan, postOpenPicks } from "../api/client";
+import { SelectModal } from "./SelectModal";
 
 // Pastel colors for degree badges — bg/bgStrong/text
 const DEGREE_COLORS = [
@@ -50,6 +51,8 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
   const [openSlot, setOpenSlot] = useState<number | null>(null);
   const [picks, setPicks] = useState<Record<number, string>>({});
   const [localOpenPicks, setLocalOpenPicks] = useState<OpenPick[]>(open_picks);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalSlotIndex, setModalSlotIndex] = useState<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -313,55 +316,89 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
                     )}
                   </div>
                 ) : (
-                  <div key={i} className="relative">
-                    <div
-                      className={`rounded-xl px-3 py-2 flex flex-col gap-1 transition-colors ${
-                        selected
-                          ? "bg-gray-100 border border-gray-200"
-                          : "bg-white border-2 border-dashed border-gray-300 hover:border-indigo-300 cursor-pointer"
-                      }`}
-                      onClick={() => !selected && setOpenSlot(openSlot === i ? null : i)}
-                    >
-                      {selected ? (
-                        <>
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs lg:text-sm font-semibold text-gray-800">{formatSubject(selected)}</span>
-                            <button
-                              className="p-0.5 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-200 transition-colors shrink-0"
-                              onClick={(e) => { e.stopPropagation(); const np = { ...picks, [i]: "" }; setPicks(np); setOpenSlot(null); refreshOpenPicks(np); }}
-                            ><X size={14} strokeWidth={2.5} /></button>
-                          </div>
-                          {openPicksBySubject[selected] && (
-                            <div className="flex gap-1 flex-wrap">
-                              {openPicksBySubject[selected].map((t) => <TypeBadge key={t} type={t} />)}
+                  <>
+                    {/* Desktop: inline dropdown */}
+                    <div key={i} className="hidden lg:block relative">
+                      <div
+                        className={`rounded-xl px-3 py-2 flex flex-col gap-1 transition-colors ${
+                          selected
+                            ? "bg-gray-100 border border-gray-200"
+                            : "bg-white border-2 border-dashed border-gray-300 hover:border-indigo-300 cursor-pointer"
+                        }`}
+                        onClick={() => !selected && setOpenSlot(openSlot === i ? null : i)}
+                      >
+                        {selected ? (
+                          <>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-xs lg:text-sm font-semibold text-gray-800">{formatSubject(selected)}</span>
+                              <button
+                                className="p-0.5 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-200 transition-colors shrink-0"
+                                onClick={(e) => { e.stopPropagation(); const np = { ...picks, [i]: "" }; setPicks(np); setOpenSlot(null); refreshOpenPicks(np); }}
+                              ><X size={14} strokeWidth={2.5} /></button>
                             </div>
-                          )}
-                        </>
-                      ) : (
-                        <span className="text-sm text-gray-400">+ Engadir materia</span>
+                            {openPicksBySubject[selected] && (
+                              <div className="flex gap-1 flex-wrap">
+                                {openPicksBySubject[selected].map((t) => <TypeBadge key={t} type={t} />)}
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <span className="text-sm text-gray-400">+ Engadir materia</span>
+                        )}
+                      </div>
+                      {openSlot === i && (
+                        <div className="absolute top-full left-0 right-0 z-20 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg max-h-52 overflow-y-auto">
+                          {localOpenPicks.filter((pick) => {
+                            if (pinnedSubjects.has(pick.subject)) return false;
+                            const otherPicks = Object.entries(picks).filter(([k]) => Number(k) !== i).map(([, v]) => v);
+                            return !otherPicks.includes(pick.subject);
+                          }).map((pick) => (
+                            <button
+                              key={pick.subject}
+                              className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-700 flex items-center justify-between gap-2"
+                              onClick={() => { const np = { ...picks, [i]: pick.subject }; setPicks(np); setOpenSlot(null); setLocalOpenPicks([...localOpenPicks, pick]); refreshOpenPicks(np); }}
+                            >
+                              <span className="text-xs lg:text-sm">{formatSubject(pick.subject)}</span>
+                              <span className="flex gap-1 shrink-0">
+                                {pick.types.map((t) => <TypeBadge key={t} type={t} />)}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
                       )}
                     </div>
-                    {openSlot === i && (
-                      <div className="absolute top-full left-0 right-0 z-20 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg max-h-52 overflow-y-auto">
-                        {localOpenPicks.filter((pick) => {
-                          if (pinnedSubjects.has(pick.subject)) return false;
-                          const otherPicks = Object.entries(picks).filter(([k]) => Number(k) !== i).map(([, v]) => v);
-                          return !otherPicks.includes(pick.subject);
-                        }).map((pick) => (
-                          <button
-                            key={pick.subject}
-                            className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-700 flex items-center justify-between gap-2"
-                            onClick={() => { const np = { ...picks, [i]: pick.subject }; setPicks(np); setOpenSlot(null); setLocalOpenPicks([...localOpenPicks, pick]); refreshOpenPicks(np); }}
-                          >
-                            <span className="text-xs lg:text-sm">{formatSubject(pick.subject)}</span>
-                            <span className="flex gap-1 shrink-0">
-                              {pick.types.map((t) => <TypeBadge key={t} type={t} />)}
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+
+                    {/* Mobile: modal trigger button */}
+                    <div key={i} className="lg:hidden">
+                      <button
+                        className={`w-full rounded-xl px-3 py-2 flex flex-col gap-1 transition-colors text-left ${
+                          selected
+                            ? "bg-gray-100 border border-gray-200"
+                            : "bg-white border-2 border-dashed border-gray-300 hover:border-indigo-300"
+                        }`}
+                        onClick={() => { setModalSlotIndex(i); setModalOpen(true); }}
+                      >
+                        {selected ? (
+                          <>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-xs lg:text-sm font-semibold text-gray-800">{formatSubject(selected)}</span>
+                              <button
+                                className="p-0.5 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-200 transition-colors shrink-0"
+                                onClick={(e) => { e.stopPropagation(); const np = { ...picks, [i]: "" }; setPicks(np); refreshOpenPicks(np); }}
+                              ><X size={14} strokeWidth={2.5} /></button>
+                            </div>
+                            {openPicksBySubject[selected] && (
+                              <div className="flex gap-1 flex-wrap">
+                                {openPicksBySubject[selected].map((t) => <TypeBadge key={t} type={t} />)}
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <span className="text-sm text-gray-400">+ Engadir materia</span>
+                        )}
+                      </button>
+                    </div>
+                  </>
                 );
               })}
             </div>
@@ -419,6 +456,38 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
             </div>
           </div>
         </div>
+
+        {/* Mobile modal for open picks selection */}
+        {modalSlotIndex !== null && (
+          <SelectModal
+            isOpen={modalOpen}
+            onClose={() => setModalOpen(false)}
+            onSelect={(subject) => {
+              const np = { ...picks, [modalSlotIndex]: subject };
+              setPicks(np);
+              const pick = localOpenPicks.find((p) => p.subject === subject);
+              if (pick) {
+                setLocalOpenPicks([...localOpenPicks, pick]);
+              }
+              refreshOpenPicks(np);
+            }}
+            options={localOpenPicks
+              .filter((pick) => {
+                if (pinnedSubjects.has(pick.subject)) return false;
+                const otherPicks = Object.entries(picks)
+                  .filter(([k]) => Number(k) !== modalSlotIndex)
+                  .map(([, v]) => v);
+                return !otherPicks.includes(pick.subject);
+              })
+              .map((pick) => ({
+                label: formatSubject(pick.subject),
+                value: pick.subject,
+                badge: pick.types.map((t) => <TypeBadge key={t} type={t} />),
+              }))}
+            title="Select subject"
+            searchPlaceholder="Search subjects..."
+          />
+        )}
       </div>
     </div>
   );
