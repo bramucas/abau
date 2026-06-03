@@ -160,7 +160,7 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
             return (
               <span
                 key={ds.degree}
-                className="text-xs px-2.5 py-1 rounded-lg font-semibold capitalize flex items-center gap-1.5"
+                className="text-xs px-2.5 py-1 rounded-lg font-semibold flex items-center gap-1.5"
                 style={{ background: dc?.bg ?? "#f3f4f6", color: dc?.text ?? "#374151" }}
               >
                 {ds.degree}

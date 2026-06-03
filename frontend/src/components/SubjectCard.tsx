@@ -91,7 +91,7 @@ export function SubjectCard({
               return (
                 <span
                   key={w.degree}
-                  className="text-[10px] lg:text-xs px-1.5 py-0.5 rounded font-semibold capitalize whitespace-nowrap"
+                  className="text-[10px] lg:text-xs px-1.5 py-0.5 rounded font-semibold whitespace-nowrap"
                   style={{
                     background: isDouble ? (dc?.bgStrong ?? "#e5e7eb") : (dc?.bg ?? "#f3f4f6"),
                     color: dc?.text ?? "#374151",
