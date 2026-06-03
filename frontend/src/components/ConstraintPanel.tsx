@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, ChevronRight, Plus, X } from "lucide-react";
+import { ChevronDown, ChevronRight, X } from "lucide-react";
 import { Constraint, SubjectOption } from "../api/client";
 import { SelectModal } from "./SelectModal";
 
@@ -35,16 +35,13 @@ export default function ConstraintPanel({
   }));
   const [open, setOpen] = useState(false);
   const [type, setType] = useState<Constraint["type"]>("force_modality");
-  const [value, setValue] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [modalityModalOpen, setModalityModalOpen] = useState(false);
 
   const isModalityType = type === "force_modality" || type === "exclude_modality";
 
-  const add = () => {
-    if (!value) return;
+  const addConstraint = (value: string) => {
     onChange([...constraints, { type, value }]);
-    setValue("");
   };
 
   const remove = (i: number) =>
@@ -70,10 +67,7 @@ export default function ConstraintPanel({
           <div className="flex flex-col gap-2">
             <select
               value={type}
-              onChange={(e) => {
-                setType(e.target.value as Constraint["type"]);
-                setValue("");
-              }}
+              onChange={(e) => setType(e.target.value as Constraint["type"])}
               className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 focus:outline-none focus:border-indigo-400 bg-white"
             >
               {(Object.keys(CONSTRAINT_LABELS) as Constraint["type"][]).map(
@@ -85,30 +79,22 @@ export default function ConstraintPanel({
               )}
             </select>
 
-            <div className="flex gap-2">
+            <div>
               {isModalityType ? (
                 <button
                   onClick={() => setModalityModalOpen(true)}
-                  className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 hover:border-indigo-400 hover:bg-indigo-50 transition-colors text-left"
+                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 hover:border-indigo-400 hover:bg-indigo-50 transition-colors text-left"
                 >
-                  {value || "Seleccionar modalidade..."}
+                  Seleccionar modalidade...
                 </button>
               ) : (
                 <button
                   onClick={() => setModalOpen(true)}
-                  className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 hover:border-indigo-400 hover:bg-indigo-50 transition-colors text-left"
+                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 hover:border-indigo-400 hover:bg-indigo-50 transition-colors text-left"
                 >
-                  {value ? value.replace(/_/g, " ") : "Seleccionar materia..."}
+                  Seleccionar materia...
                 </button>
               )}
-
-              <button
-                onClick={add}
-                disabled={!value}
-                className="p-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-200 disabled:cursor-not-allowed text-white rounded-lg transition-colors"
-              >
-                <Plus size={16} />
-              </button>
             </div>
           </div>
 
@@ -144,7 +130,7 @@ export default function ConstraintPanel({
           isOpen={modalOpen}
           onClose={() => setModalOpen(false)}
           onSelect={(subject) => {
-            setValue(subject);
+            addConstraint(subject);
             setModalOpen(false);
           }}
           options={subjectOptions.map((opt) => ({
@@ -163,7 +149,7 @@ export default function ConstraintPanel({
           isOpen={modalityModalOpen}
           onClose={() => setModalityModalOpen(false)}
           onSelect={(modality) => {
-            setValue(modality);
+            addConstraint(modality);
             setModalityModalOpen(false);
           }}
           options={modalities.map((m) => ({
