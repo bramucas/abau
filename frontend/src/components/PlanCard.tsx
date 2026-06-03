@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from "react";
+import { User } from "lucide-react";
 import { DegreeScore, OpenPick, Plan, SolveRequest, postOpenPicks } from "../api/client";
 import { SelectModal } from "./SelectModal";
 import { SubjectCard } from "./SubjectCard";
@@ -74,6 +75,11 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
       .map((c) => c.value)
   );
 
+  // Check if user forced this modality
+  const isModalityForced = request.constraints.some(
+    (c) => c.type === "force_modality" && c.value === modality
+  );
+
   // Assign a color to every curso2 subject
   const s2ColorMap: Record<string, { bg: string; pin: string }> = {};
   subjects
@@ -130,7 +136,18 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
       <div className="mb-5">
         <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-0.5">Modalidade</p>
-        <p className="text-xl font-bold text-indigo-900 capitalize mb-3">{modality}</p>
+        <div className="flex items-center gap-2 mb-3">
+          <p className="text-xl font-bold text-indigo-900 capitalize">{modality}</p>
+          {isModalityForced && (
+            <span
+              className="inline-flex items-center justify-center w-6 h-6 rounded-full"
+              style={{ background: "rgba(99,102,241,0.1)", boxShadow: "0 0 0 1.5px rgba(99,102,241,0.3)" }}
+              title="Modalidade requirida polo estudante"
+            >
+              <User size={14} strokeWidth={2.5} style={{ color: "#6366f1" }} />
+            </span>
+          )}
+        </div>
         <div className="flex flex-wrap gap-1.5">
           {degree_scores.map((ds: DegreeScore) => {
             const dc = degreeColorMap[ds.degree];
