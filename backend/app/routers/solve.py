@@ -14,6 +14,6 @@ async def solve_plan(request: SolveRequest) -> SolveResponse:
     if result is None:
         raise HTTPException(
             status_code=422,
-            detail="No solution found for the given preferences and constraints.",
+            detail="Non existe plan para as restricións dadas.",
         )
     return result
