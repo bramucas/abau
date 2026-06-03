@@ -23,8 +23,7 @@ function TypeBadge({ type }: { type: string }) {
 interface SubjectCardProps {
   subject: string;
   selected?: boolean;
-  isPinned?: boolean;
-  pinColors?: string[];
+  dependencies?: Array<{ subject: string; color: string }>;
   isUserRequired?: boolean;
   types?: string[];
   weights?: Array<{ degree: string; weight: number }>;
@@ -37,8 +36,7 @@ interface SubjectCardProps {
 export function SubjectCard({
   subject,
   selected = false,
-  isPinned = false,
-  pinColors = [],
+  dependencies = [],
   isUserRequired = false,
   types = [],
   weights = [],
@@ -47,6 +45,8 @@ export function SubjectCard({
   onClear,
   borderColor,
 }: SubjectCardProps) {
+  const isPinned = dependencies.length > 0;
+  
   // Pinned card or static card (curso2)
   if (isPinned || borderColor) {
     return (
@@ -66,14 +66,14 @@ export function SubjectCard({
                 <User size={13} strokeWidth={2.5} style={{ color: "#6366f1" }} />
               </span>
             )}
-            {pinColors.map((color, idx) => (
+            {dependencies.map((dep, idx) => (
               <span
                 key={idx}
                 className="inline-flex items-center justify-center w-5 h-5 rounded-full"
-                style={{ background: "rgba(255,255,255,0.22)", boxShadow: `0 0 0 1.5px ${color}33` }}
-                title="Dependencia de materia de 2º"
+                style={{ background: "rgba(255,255,255,0.22)", boxShadow: `0 0 0 1.5px ${dep.color}33` }}
+                title={`Dependencia de ${dep.subject}`}
               >
-                <Pin size={13} fill="currentColor" style={{ color }} />
+                <Pin size={13} fill="currentColor" style={{ color: dep.color }} />
               </span>
             ))}
           </span>

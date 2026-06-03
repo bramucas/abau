@@ -91,13 +91,13 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
     localOpenPicks.map((p) => [p.subject, p.types])
   );
 
-  // Reverse: curso1 subject → pin colors of all curso2 subjects that depend on it
-  const s1PinsMap: Record<string, string[]> = {};
+  // Reverse: curso1 subject → array of { subject, color } for all curso2 subjects that depend on it
+  const s1PinsMap: Record<string, Array<{ subject: string; color: string }>> = {};
   for (const s of subjects) {
-    const color = s2ColorMap[s.subject];
-    if (color) {
+    const colorInfo = s2ColorMap[s.subject];
+    if (colorInfo) {
       for (const dep of s.depends_on) {
-        (s1PinsMap[dep] ??= []).push(color.pin);
+        (s1PinsMap[dep] ??= []).push({ subject: s.subject, color: colorInfo.pin });
       }
     }
   }
@@ -179,8 +179,8 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
           {/* paired rows — one card per course per row */}
           {byCourse("curso1").map((s1, i) => {
             const s2 = byCourse("curso2")[i];
-            const pinColors = s1PinsMap[s1.subject] ?? [];
-            const isPinned = pinColors.length > 0;
+            const dependencies = s1PinsMap[s1.subject] ?? [];
+            const isPinned = dependencies.length > 0;
             const s2Color = s2 ? s2ColorMap[s2.subject] : undefined;
             const nonZeroWeights = s2?.weights.filter((w) => w.weight > 0) ?? [];
             const selected = picks[i];
@@ -190,8 +190,7 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
                 {isPinned || selected ? (
                   <SubjectCard
                     subject={selected || s1.subject}
-                    isPinned={isPinned}
-                    pinColors={pinColors}
+                    dependencies={dependencies}
                     types={openPicksBySubject[selected || s1.subject] ?? []}
                     selected={selected ? true : false}
                     onSelect={() => !selected && setOpenSlot(openSlot === i ? null : i)}
@@ -225,8 +224,8 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
             </h4>
             <div className="space-y-2">
               {byCourse("curso1").map((s1, i) => {
-                const pinColors = s1PinsMap[s1.subject] ?? [];
-                const isPinned = pinColors.length > 0;
+                const dependencies = s1PinsMap[s1.subject] ?? [];
+                const isPinned = dependencies.length > 0;
                 const selected = picks[i];
 
                 return (
@@ -234,8 +233,7 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
                     {isPinned || selected ? (
                       <SubjectCard
                         subject={selected || s1.subject}
-                        isPinned={isPinned}
-                        pinColors={pinColors}
+                        dependencies={dependencies}
                         types={openPicksBySubject[selected || s1.subject] ?? []}
                         selected={selected ? true : false}
                         onClear={() => { const np = { ...picks, [i]: "" }; setPicks(np); refreshOpenPicks(np); }}
