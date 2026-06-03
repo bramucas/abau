@@ -1,4 +1,4 @@
-import { X, Pin } from "lucide-react";
+import { X, Pin, User } from "lucide-react";
 
 function TypeBadge({ type }: { type: string }) {
   const TYPE_LABEL: Record<string, string> = {
@@ -25,6 +25,7 @@ interface SubjectCardProps {
   selected?: boolean;
   isPinned?: boolean;
   pinColors?: string[];
+  isUserRequired?: boolean;
   types?: string[];
   weights?: Array<{ degree: string; weight: number }>;
   degreeColorMap?: Record<string, { bg: string; bgStrong: string; text: string }>;
@@ -38,6 +39,7 @@ export function SubjectCard({
   selected = false,
   isPinned = false,
   pinColors = [],
+  isUserRequired = false,
   types = [],
   weights = [],
   degreeColorMap = {},
@@ -55,11 +57,21 @@ export function SubjectCard({
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs lg:text-sm font-semibold text-gray-800">{subject}</span>
           <span className="flex gap-0.5 shrink-0">
+            {isUserRequired && (
+              <span
+                className="inline-flex items-center justify-center w-5 h-5 rounded-full"
+                style={{ background: "rgba(99,102,241,0.1)", boxShadow: "0 0 0 1.5px rgba(99,102,241,0.3)" }}
+                title="Requirida polo estudante"
+              >
+                <User size={13} strokeWidth={2.5} style={{ color: "#6366f1" }} />
+              </span>
+            )}
             {pinColors.map((color, idx) => (
               <span
                 key={idx}
                 className="inline-flex items-center justify-center w-5 h-5 rounded-full"
                 style={{ background: "rgba(255,255,255,0.22)", boxShadow: `0 0 0 1.5px ${color}33` }}
+                title="Dependencia de materia de 2º"
               >
                 <Pin size={13} fill="currentColor" style={{ color }} />
               </span>

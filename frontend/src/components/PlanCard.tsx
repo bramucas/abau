@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import { DegreePreference, DegreeScore, OpenPick, Plan, postOpenPicks } from "../api/client";
+import { DegreeScore, OpenPick, Plan, SolveRequest, postOpenPicks } from "../api/client";
 import { SelectModal } from "./SelectModal";
 import { SubjectCard } from "./SubjectCard";
 import { AddSubjectButton } from "./AddSubjectButton";
@@ -45,7 +45,7 @@ function TypeBadge({ type }: { type: string }) {
 }
 
 
-export default function PlanCard({ modality, subjects, degree_scores, open_picks, preferences }: Plan & { preferences: DegreePreference[] }) {
+export default function PlanCard({ modality, subjects, degree_scores, open_picks, request }: Plan & { request: SolveRequest }) {
   const [openSlot, setOpenSlot] = useState<number | null>(null);
   const [picks, setPicks] = useState<Record<number, string>>({});
   const [localOpenPicks, setLocalOpenPicks] = useState<OpenPick[]>(open_picks);
@@ -66,6 +66,13 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
   
   const byCourse = (course: "curso1" | "curso2") =>
     subjects.filter((s) => s.course === course);
+
+  // Extract user-required subjects from constraints
+  const userRequiredSubjects = new Set(
+    request.constraints
+      .filter((c) => c.type === "require_subject")
+      .map((c) => c.value)
+  );
 
   // Assign a color to every curso2 subject
   const s2ColorMap: Record<string, { bg: string; pin: string }> = {};
@@ -91,7 +98,7 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
 
   // Degree color map: assigned in preferences order
   const degreeColorMap: Record<string, typeof DEGREE_COLORS[0]> = {};
-  preferences.forEach((p, i) => {
+  request.preferences.forEach((p, i) => {
     degreeColorMap[p.degree] = DEGREE_COLORS[i % DEGREE_COLORS.length];
   });
 
@@ -112,7 +119,7 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
       ...Object.values(newPicks).filter(Boolean),
     ];
     try {
-      const res = await postOpenPicks({ preferences, modality, curso2_subjects, curso1_fixed });
+      const res = await postOpenPicks({ preferences: request.preferences, modality, curso2_subjects, curso1_fixed });
       setLocalOpenPicks(res.open_picks);
     } catch {
       // keep previous open_picks on error
@@ -179,6 +186,7 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
                 {s2 ? (
                   <SubjectCard
                     subject={s2.subject}
+                    isUserRequired={userRequiredSubjects.has(s2.subject)}
                     types={openPicksBySubject[s2.subject] ?? []}
                     weights={nonZeroWeights}
                     degreeColorMap={degreeColorMap}
@@ -237,6 +245,7 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
                   <SubjectCard
                     key={i}
                     subject={s2.subject}
+                    isUserRequired={userRequiredSubjects.has(s2.subject)}
                     types={openPicksBySubject[s2.subject] ?? []}
                     weights={nonZeroWeights}
                     degreeColorMap={degreeColorMap}
