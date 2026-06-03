@@ -48,7 +48,7 @@ export function SubjectCard({
   const isPinned = dependencies.length > 0;
   
   // Pinned card or static card (curso2)
-  if (isPinned || borderColor) {
+  if (isPinned || borderColor || isUserRequired) {
     return (
       <div
         className="rounded-xl px-3 py-2 flex flex-col gap-1 bg-gray-100 border border-gray-200"

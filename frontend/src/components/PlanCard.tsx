@@ -75,6 +75,12 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
       .map((c) => c.value)
   );
 
+  // Get curso1 subjects that are user-required and exist in the plan
+  const curso1Subjects = subjects.filter((s) => s.course === "curso1").map((s) => s.subject);
+  const userRequiredCurso1 = Array.from(userRequiredSubjects).filter(
+    (subject) => curso1Subjects.includes(subject)
+  );
+
   // Check if user forced this modality
   const isModalityForced = request.constraints.some(
     (c) => c.type === "force_modality" && c.value === modality
@@ -181,20 +187,22 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
             const s2 = byCourse("curso2")[i];
             const dependencies = s1PinsMap[s1.subject] ?? [];
             const isPinned = dependencies.length > 0;
+            const isUserRequiredCurso1 = userRequiredCurso1.includes(s1.subject);
             const s2Color = s2 ? s2ColorMap[s2.subject] : undefined;
             const nonZeroWeights = s2?.weights.filter((w) => w.weight > 0) ?? [];
             const selected = picks[i];
 
             return (
               <Fragment key={i}>
-                {isPinned || selected ? (
+                {isPinned || selected || isUserRequiredCurso1 ? (
                   <SubjectCard
                     subject={selected || s1.subject}
                     dependencies={dependencies}
+                    isUserRequired={isUserRequiredCurso1}
                     types={openPicksBySubject[selected || s1.subject] ?? []}
                     selected={selected ? true : false}
-                    onSelect={() => !selected && setOpenSlot(openSlot === i ? null : i)}
-                    onClear={() => { const np = { ...picks, [i]: "" }; setPicks(np); setOpenSlot(null); refreshOpenPicks(np); }}
+                    onSelect={() => !selected && !isUserRequiredCurso1 && setOpenSlot(openSlot === i ? null : i)}
+                    onClear={!isUserRequiredCurso1 ? () => { const np = { ...picks, [i]: "" }; setPicks(np); setOpenSlot(null); refreshOpenPicks(np); } : undefined}
                   />
                 ) : (
                   <AddSubjectButton onClick={() => openModal(i)} />
@@ -226,17 +234,19 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
               {byCourse("curso1").map((s1, i) => {
                 const dependencies = s1PinsMap[s1.subject] ?? [];
                 const isPinned = dependencies.length > 0;
+                const isUserRequiredCurso1 = userRequiredCurso1.includes(s1.subject);
                 const selected = picks[i];
 
                 return (
                   <div key={i}>
-                    {isPinned || selected ? (
+                    {isPinned || selected || isUserRequiredCurso1 ? (
                       <SubjectCard
                         subject={selected || s1.subject}
                         dependencies={dependencies}
+                        isUserRequired={isUserRequiredCurso1}
                         types={openPicksBySubject[selected || s1.subject] ?? []}
                         selected={selected ? true : false}
-                        onClear={() => { const np = { ...picks, [i]: "" }; setPicks(np); refreshOpenPicks(np); }}
+                        onClear={!isUserRequiredCurso1 ? () => { const np = { ...picks, [i]: "" }; setPicks(np); refreshOpenPicks(np); } : undefined}
                       />
                     ) : (
                       <AddSubjectButton onClick={() => openModal(i)} />
