@@ -1,71 +1,74 @@
 
-%%%PRIMERO_%%%%
 
-subject(curso1,"matematicas_i").
-subject(curso1,"matematicas_aplicadas_as_ciencias_sociais_i").
-subject(curso1,"debuxo_tecnico_i").
-subject(curso1,"debuxo_artistico_i").
-subject(curso1,"cultura_audiovisual").
-subject(curso1,"fisica_y_quimica").
-subject(curso1,"debuxo_tecnico_aplicado_as_artes_plasticas_e_ao_deseño_i").
-subject(curso1,"proyectos_artisticos").
-subject(curso1,"volumen").
-subject(curso1,"analise_musical_i").
-subject(curso1,"artes_escenicas_i").
-subject(curso1,"coro_e_tecnica_vocal_i").
-subject(curso1,"lenguaje_musical").
-subject(curso1,"latin_i").
-subject(curso1,"economia").
-subject(curso1,"grego_i").
-subject(curso1,"historia_conmtemporanea").
-subject(curso1,"literatura_universal").
-subject(curso1,"anatomia_aplicada").
-subject(curso1,"antropologia").
-subject(curso1,"cultura_cientifica").
-subject(curso1,"literatura_universal").
-subject(curso1,"2ª_lingua_estranxeira_i").
-subject(curso1,"literatura_galega").
-subject(curso1,"tecnoloxias_intelixentes").
-subject(curso1,"bioloxia_e_xeoloxia_e_ciencias_ambientais").
-subject(curso1,"lingua_castela_e_literatura_i").
-subject(curso1,"lingua_extranxeira_i").
-subject(curso1,"lingua_galega_e_literatura_i").
-subject(curso1,"tecnoloxia_da_informacion_e_da_comunicacion_i").
-subject(curso1,"tecnoloxia_e_enxeñaria_i").
+%%% PRIMEIRO %%%
 
-%%%_SEGUNDO_%%%%%
+subject(curso1,"Matemáticas I").
+subject(curso1,"Matemáticas Xerais").
+subject(curso1,"Matemáticas Aplicadas ás Ciencias Sociais I").
+subject(curso1,"Debuxo Técnico I").
+subject(curso1,"Debuxo Artístico I").
+subject(curso1,"Emprendemento").
+subject(curso1,"Cultura Audiovisual").
+subject(curso1,"Física e Química").
+subject(curso1,"Debuxo Técnico Aplicado ás Artes Plásticas e ao Deseño I").
+subject(curso1,"Proxectos Artísticos").
+subject(curso1,"Volume").
+subject(curso1,"Análise Musical I").
+subject(curso1,"Artes Escénicas I").
+subject(curso1,"Coro e Técnica Vocal I").
+subject(curso1,"Linguaxe Musical").
+subject(curso1,"Latín I").
+subject(curso1,"Economía").
+subject(curso1,"Grego I").
+subject(curso1,"Historia Contemporánea").
+subject(curso1,"Literatura Universal").
+subject(curso1,"Anatomía Aplicada").
+subject(curso1,"Antropoloxía").
+subject(curso1,"Cultura Científica").
+subject(curso1,"Literatura Universal").
+subject(curso1,"Segunda Lingua Estranxeira I").
+subject(curso1,"Literatura Galega").
+subject(curso1,"Tecnoloxías Intelixentes").
+subject(curso1,"Bioloxía, Xeoloxía e Ciencias Ambientais").
+subject(curso1,"Lingua Castelá e Literatura I").
+subject(curso1,"Lingua Estranxeira I").
+subject(curso1,"Lingua Galega e Literatura I").
+subject(curso1,"Tecnoloxías da Información e da Comunicación I").
+subject(curso1,"Tecnoloxía e Enxeñaría I").
 
-subject(curso2,"tecnoloxia_da_informacion_e_da_comunicacion_ii").
-subject(curso2,"lingua_galega_e_literatura_ii").
-subject(curso2,"lingua_extranxeira_ii").
-subject(curso2,"lingua_castela_e_literatura_ii").
-subject(curso2,"artes_escenicas_ii").
-subject(curso2,"bioloxia").
-subject(curso2,"debuxo_tecnico_ii").
-subject(curso2,"deseño").
-subject(curso2,"empresa_e_deseño_de_modelos_de_negocio").
-subject(curso2,"fisica").
-subject(curso2,"fundamentos_artisticos").
-subject(curso2,"grego_ii").
-subject(curso2,"historia_da_arte").
-subject(curso2,"latin_ii").
-subject(curso2,"matematicas_ii").
-subject(curso2,"matematicas_aplicadas_as_ciencias_sociais_ii").
-subject(curso2,"quimica").
-subject(curso2,"xeografia").
-subject(curso2,"xeoloxia_e_ciencias_ambientais").
-subject(curso2,"2ª_lingua_estranxeira_ii").
-subject(curso2,"ciencias_xerais").
-subject(curso2,"tecnoloxia_e_enxeñaria_ii").
-subject(curso2,"debuxo_artistico_ii").
-subject(curso2,"debuxo_tecnico_aplicado_as_artes_plasticas_e_ao_deseño_ii").
-subject(curso2,"tecnicas_de_expresion_grafico-plastica").
-subject(curso2,"coro_e_tecnica_vocal_ii").
-subject(curso2,"analise_musical_ii").
-subject(curso2,"historia_da_musica_e_da_danza").
-subject(curso2,"literatura_dramatica").
-subject(curso2,"movementos_culturais_e_artisticos").
-subject(curso2,"debuxo_tecnico_aplicado_as_artes_plasticas_e_ao_deseño").
-subject(curso2,"metodos_estatisticos").
-subject(curso2,"psicoloxia").
-subject(curso2,"xeografia_e_arte_de_galicia").
+%%% SEGUNDO %%%
+
+subject(curso2,"Tecnoloxías da Información e da Comunicación II").
+subject(curso2,"Lingua Galega e Literatura II").
+subject(curso2,"Lingua Estranxeira II").
+subject(curso2,"Lingua Castelá e Literatura II").
+subject(curso2,"Artes Escénicas II").
+subject(curso2,"Bioloxía").
+subject(curso2,"Debuxo Técnico II").
+subject(curso2,"Deseño").
+subject(curso2,"Empresa e Deseño de Modelos de Negocio").
+subject(curso2,"Física").
+subject(curso2,"Fundamentos Artísticos").
+subject(curso2,"Grego II").
+subject(curso2,"Historia da Arte").
+subject(curso2,"Latín II").
+subject(curso2,"Matemáticas II").
+subject(curso2,"Matemáticas Aplicadas ás Ciencias Sociais II").
+subject(curso2,"Química").
+subject(curso2,"Xeografía").
+subject(curso2,"Xeoloxía e Ciencias Ambientais").
+subject(curso2,"Segunda Lingua Estranxeira II").
+subject(curso2,"Ciencias Xerais").
+subject(curso2,"Tecnoloxía e Enxeñaría II").
+subject(curso2,"Debuxo Artístico II").
+subject(curso2,"Debuxo Técnico Aplicado ás Artes Plásticas e ao Deseño II").
+subject(curso2,"Técnicas de Expresión Gráfico-Plástica").
+subject(curso2,"Coro e Técnica Vocal II").
+subject(curso2,"Análise Musical II").
+subject(curso2,"Historia da Música e da Danza").
+subject(curso2,"Literatura Dramática").
+subject(curso2,"Movementos Culturais e Artísticos").
+subject(curso2,"Debuxo Técnico Aplicado ás Artes Plásticas e ao Deseño").
+subject(curso2,"Métodos Estatísticos").
+% subject(curso2,"Psicoloxía").
+subject(curso2,"Xeografía e Arte de Galicia").

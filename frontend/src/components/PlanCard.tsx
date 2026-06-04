@@ -1,6 +1,19 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import { Pin } from "lucide-react";
-import { DegreePreference, DegreeScore, OpenPick, Plan, postOpenPicks } from "../api/client";
+import { User } from "lucide-react";
+import { OpenPick, Plan, SolveRequest, postOpenPicks } from "../api/client";
+import { SelectModal } from "./SelectModal";
+import { Curso1SubjectCard } from "./Curso1SubjectCard";
+import { Curso2SubjectCard } from "./Curso2SubjectCard";
+import { AddSubjectButton } from "./AddSubjectButton";
+
+// Pastel colors for degree badges — bg/bgStrong/text
+const DEGREE_COLORS = [
+  { bg: "#e0f2fe", bgStrong: "#bae6fd", text: "#0369a1" }, // sky
+  { bg: "#ffe4e6", bgStrong: "#fecdd3", text: "#be185d" }, // rose
+  { bg: "#ffedd5", bgStrong: "#fed7aa", text: "#c2410c" }, // orange
+  { bg: "#ccfbf1", bgStrong: "#99f6e4", text: "#0f766e" }, // teal
+  { bg: "#f7fee7", bgStrong: "#ecfccb", text: "#4d7c0f" }, // lime
+];
 
 // bg: Tailwind *-300 (card background)  pin: Tailwind *-700 (icon, high contrast)
 const SUBJECT_COLORS = [
@@ -33,14 +46,24 @@ function TypeBadge({ type }: { type: string }) {
   );
 }
 
-function formatSubject(s: string): string {
-  return s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-}
 
-export default function PlanCard({ modality, subjects, degree_scores, open_picks, preferences }: Plan & { preferences: DegreePreference[] }) {
+export default function PlanCard({ modality, subjects, degree_scores, open_picks, request }: Plan & { request: SolveRequest }) {
   const [openSlot, setOpenSlot] = useState<number | null>(null);
   const [picks, setPicks] = useState<Record<number, string>>({});
   const [localOpenPicks, setLocalOpenPicks] = useState<OpenPick[]>(open_picks);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalSlotIndex, setModalSlotIndex] = useState<number | null>(null);
+  const [hoveredDegree, setHoveredDegree] = useState<string | null>(null);
+  
+  // Initialize all curso2 subjects with mark 10
+  const [subjectMarks, setSubjectMarks] = useState<Record<string, number>>(() => {
+    const initialMarks: Record<string, number> = {};
+    subjects.filter((s) => s.course === "curso2").forEach((s) => {
+      initialMarks[s.subject] = 10;
+    });
+    return initialMarks;
+  });
+  
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -53,8 +76,27 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
   }, [openSlot]);
+  
   const byCourse = (course: "curso1" | "curso2") =>
     subjects.filter((s) => s.course === course);
+
+  // Extract user-required subjects from constraints
+  const userRequiredSubjects = new Set(
+    request.constraints
+      .filter((c) => c.type === "require_subject")
+      .map((c) => c.value)
+  );
+
+  // Get curso1 subjects that are user-required and exist in the plan
+  const curso1Subjects = subjects.filter((s) => s.course === "curso1").map((s) => s.subject);
+  const userRequiredCurso1 = Array.from(userRequiredSubjects).filter(
+    (subject) => curso1Subjects.includes(subject)
+  );
+
+  // Check if user forced this modality
+  const isModalityForced = request.constraints.some(
+    (c) => c.type === "force_modality" && c.value === modality
+  );
 
   // Assign a color to every curso2 subject
   const s2ColorMap: Record<string, { bg: string; pin: string }> = {};
@@ -67,21 +109,32 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
     localOpenPicks.map((p) => [p.subject, p.types])
   );
 
-  // Reverse: curso1 subject → pin colors of all curso2 subjects that depend on it
-  const s1PinsMap: Record<string, string[]> = {};
+  // Reverse: curso1 subject → array of { subject, color } for all curso2 subjects that depend on it
+  const s1PinsMap: Record<string, Array<{ subject: string; color: string }>> = {};
   for (const s of subjects) {
-    const color = s2ColorMap[s.subject];
-    if (color) {
+    const colorInfo = s2ColorMap[s.subject];
+    if (colorInfo) {
       for (const dep of s.depends_on) {
-        (s1PinsMap[dep] ??= []).push(color.pin);
+        (s1PinsMap[dep] ??= []).push({ subject: s.subject, color: colorInfo.pin });
       }
     }
   }
+
+  // Degree color map: assigned in preferences order
+  const degreeColorMap: Record<string, typeof DEGREE_COLORS[0]> = {};
+  request.preferences.forEach((p, i) => {
+    degreeColorMap[p.degree] = DEGREE_COLORS[i % DEGREE_COLORS.length];
+  });
 
   // All fixed (pinned) subject names — excluded from the selectable dropdown
   const pinnedSubjects = new Set(
     subjects.filter((s) => s.course === "curso1" && (s1PinsMap[s.subject]?.length ?? 0) > 0).map((s) => s.subject)
   );
+
+  const openModal = (slotIndex: number) => {
+    setModalSlotIndex(slotIndex);
+    setModalOpen(true);
+  };
 
   const refreshOpenPicks = async (newPicks: Record<number, string>) => {
     const curso2_subjects = subjects.filter((s) => s.course === "curso2").map((s) => s.subject);
@@ -90,155 +143,261 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
       ...Object.values(newPicks).filter(Boolean),
     ];
     try {
-      const res = await postOpenPicks({ preferences, modality, curso2_subjects, curso1_fixed });
+      const res = await postOpenPicks({ preferences: request.preferences, modality, curso2_subjects, curso1_fixed });
       setLocalOpenPicks(res.open_picks);
     } catch {
       // keep previous open_picks on error
     }
   };
 
+  const handleMarkChange = (subject: string, mark: number) => {
+    setSubjectMarks({ ...subjectMarks, [subject]: mark });
+  };
+
+  const calculateSimulatedScores = () => {
+    return degree_scores.map((ds) => {
+      // Get all curso2 subjects and their weighted scores for this degree
+      const curso2Subjects = subjects.filter((s) => s.course === "curso2");
+      const subjectScores = curso2Subjects
+        .map((s) => {
+          const weight = s.weights.find((w) => w.degree === ds.degree)?.weight ?? 0;
+          const rawMark = subjectMarks[s.subject] ?? 10;
+          // Marks < 5 count as 0
+          const mark = rawMark < 5 ? 0 : rawMark;
+          return {
+            subject: s.subject,
+            score: mark * weight,
+            weight,
+            mark,
+          };
+        })
+        .sort((a, b) => b.score - a.score); // Sort descending to get top 2
+
+      // Take the best 2 weighted scores
+      const top2 = subjectScores.slice(0, 2);
+      const top2Sum = top2.reduce((sum, s) => sum + s.score, 0);
+      
+      // Simulated score = 10 (base) + top2Sum
+      const simulatedScore = 10 + top2Sum;
+
+      return {
+        degree: ds.degree,
+        max_score: ds.max_score,
+        simulated_score: simulatedScore,
+        contributing_subjects: top2.filter((s) => s.score > 0),
+      };
+    });
+  };
+
+  const simulatedScores = calculateSimulatedScores();
+
+  // Get subjects contributing to the hovered degree
+  const contributingSubjects = hoveredDegree
+    ? new Set(
+        simulatedScores
+          .find((ss) => ss.degree === hoveredDegree)
+          ?.contributing_subjects.map((s) => s.subject) ?? []
+      )
+    : new Set<string>();
+
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-      <div className="flex flex-wrap items-center gap-3 mb-5">
-        <span className="px-3 py-1 bg-indigo-100 text-indigo-800 text-sm font-semibold rounded-full capitalize">
-          {modality}
-        </span>
-        {degree_scores.map((ds: DegreeScore) => (
-          <span key={ds.degree} className="flex items-center gap-1.5 text-xs text-gray-500">
-            <span className="capitalize">{ds.degree}</span>
-            <span className="font-bold text-indigo-700">{ds.max_score}/14</span>
-          </span>
-        ))}
+      <div className="mb-5">
+        <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-0.5">Modalidade</p>
+        <div className="flex items-center gap-2 mb-3">
+          <p className="text-xl font-bold text-indigo-900 capitalize">{modality}</p>
+          {isModalityForced && (
+            <span
+              className="inline-flex items-center justify-center w-6 h-6 rounded-full"
+              style={{ background: "rgba(99,102,241,0.1)", boxShadow: "0 0 0 1.5px rgba(99,102,241,0.3)" }}
+              title="Modalidade requirida polo estudante"
+            >
+              <User size={14} strokeWidth={2.5} style={{ color: "#6366f1" }} />
+            </span>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {simulatedScores.map((ss) => {
+            const dc = degreeColorMap[ss.degree];
+            const tooltipText = ss.contributing_subjects.length > 0
+              ? `Materias que contribúen:\n${ss.contributing_subjects
+                  .map((s) => `${s.subject}: ${s.mark} × ${s.weight} = ${s.score.toFixed(2)}`)
+                  .join('\n')}`
+              : 'Sen materias que contribúan';
+            const isActive = hoveredDegree === ss.degree;
+            return (
+              <span
+                key={ss.degree}
+                className="text-xs px-2.5 py-1 rounded-lg font-semibold flex items-center gap-1.5 cursor-pointer transition-all"
+                style={{ 
+                  background: dc?.bg ?? "#f3f4f6", 
+                  color: dc?.text ?? "#374151",
+                  ...(isActive && { outline: "2px solid rgba(79, 70, 229, 0.5)", outlineOffset: "1px" })
+                }}
+                title={tooltipText}
+                onMouseEnter={() => setHoveredDegree(ss.degree)}
+                onMouseLeave={() => setHoveredDegree(null)}
+                onClick={() => setHoveredDegree(isActive ? null : ss.degree)}
+              >
+                {ss.degree}
+                <span className="font-bold opacity-60">
+                  {ss.simulated_score.toFixed(2)}/14
+                </span>
+              </span>
+            );
+          })}
+        </div>
       </div>
 
-      <div ref={containerRef} className="grid grid-cols-2 gap-x-4 gap-y-2">
-        {/* column headers */}
-        <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
-          1º Bacharelato
-        </h4>
-        <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
-          2º Bacharelato
-        </h4>
+      <div ref={containerRef} className="space-y-6">
+        {/* Desktop: 2-column grid */}
+        <div className="hidden lg:grid lg:grid-cols-2 gap-x-4 gap-y-2">
+          {/* column headers */}
+          <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
+            1º Bacharelato
+          </h4>
+          <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
+            2º Bacharelato
+          </h4>
 
-        {/* paired rows — one card per course per row */}
-        {byCourse("curso1").map((s1, i) => {
-          const s2 = byCourse("curso2")[i];
-          const pinColors = s1PinsMap[s1.subject] ?? [];
-          const isPinned = pinColors.length > 0;
-          const s2Color = s2 ? s2ColorMap[s2.subject] : undefined;
-          const nonZeroWeights = s2?.weights.filter((w) => w.weight > 0) ?? [];
+          {/* paired rows — one card per course per row */}
+          {byCourse("curso1").map((s1, i) => {
+            const s2 = byCourse("curso2")[i];
+            const dependencies = s1PinsMap[s1.subject] ?? [];
+            const isPinned = dependencies.length > 0;
+            const isUserRequiredCurso1 = userRequiredCurso1.includes(s1.subject);
+            const s2Color = s2 ? s2ColorMap[s2.subject] : undefined;
+            const nonZeroWeights = s2?.weights.filter((w) => w.weight > 0) ?? [];
+            const selected = picks[i];
 
-          const selected = picks[i];
+            return (
+              <Fragment key={i}>
+                {isPinned || selected || isUserRequiredCurso1 ? (
+                  <Curso1SubjectCard
+                    subject={selected || s1.subject}
+                    dependencies={dependencies}
+                    isUserRequired={isUserRequiredCurso1}
+                    types={openPicksBySubject[selected || s1.subject] ?? []}
+                    selected={selected ? true : false}
+                    onSelect={() => !selected && !isUserRequiredCurso1 && setOpenSlot(openSlot === i ? null : i)}
+                    onClear={!isUserRequiredCurso1 ? () => { const np = { ...picks, [i]: "" }; setPicks(np); setOpenSlot(null); refreshOpenPicks(np); } : undefined}
+                  />
+                ) : (
+                  <AddSubjectButton onClick={() => openModal(i)} />
+                )}
+                {s2 ? (
+                  <Curso2SubjectCard
+                    subject={s2.subject}
+                    isUserRequired={userRequiredSubjects.has(s2.subject)}
+                    types={openPicksBySubject[s2.subject] ?? []}
+                    weights={nonZeroWeights}
+                    degreeColorMap={degreeColorMap}
+                    borderColor={s2Color?.pin}
+                    mark={subjectMarks[s2.subject] ?? 10}
+                    onMarkChange={(mark) => handleMarkChange(s2.subject, mark)}
+                    isHighlighted={contributingSubjects.has(s2.subject)}
+                  />
+                ) : (
+                  <div />
+                )}
+              </Fragment>
+            );
+          })}
+        </div>
 
-          return (
-            <Fragment key={i}>
-              {/* curso1 card */}
-              {isPinned ? (
-                <div className="rounded-xl px-3 py-2 flex flex-col gap-1 bg-gray-100 border border-gray-200">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-gray-800">{formatSubject(s1.subject)}</span>
-                    <span className="flex gap-0.5 shrink-0">
-                      {pinColors.map((color, idx) => (
-                        <span
-                          key={idx}
-                          className="inline-flex items-center justify-center w-5 h-5 rounded-full"
-                          style={{ background: "rgba(255,255,255,0.22)", boxShadow: `0 0 0 1.5px ${color}33` }}
-                        >
-                          <Pin size={13} fill="currentColor" style={{ color }} />
-                        </span>
-                      ))}
-                    </span>
-                  </div>
-                  {openPicksBySubject[s1.subject] && (
-                    <div className="flex gap-1 flex-wrap">
-                      {openPicksBySubject[s1.subject].map((t) => <TypeBadge key={t} type={t} />)}
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="relative">
-                  <div
-                    className={`rounded-xl px-3 py-2 flex flex-col gap-1 transition-colors ${
-                      selected
-                        ? "bg-gray-100 border border-gray-200"
-                        : "bg-white border-2 border-dashed border-gray-300 hover:border-indigo-300 cursor-pointer"
-                    }`}
-                    onClick={() => !selected && setOpenSlot(openSlot === i ? null : i)}
-                  >
-                    {selected ? (
-                      <>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-sm font-semibold text-gray-800">{formatSubject(selected)}</span>
-                          <button
-                            className="text-gray-400 hover:text-gray-600 text-xs shrink-0"
-                            onClick={(e) => { e.stopPropagation(); const np = { ...picks, [i]: "" }; setPicks(np); setOpenSlot(null); refreshOpenPicks(np); }}
-                          >✕</button>
-                        </div>
-                        {openPicksBySubject[selected] && (
-                          <div className="flex gap-1 flex-wrap">
-                            {openPicksBySubject[selected].map((t) => <TypeBadge key={t} type={t} />)}
-                          </div>
-                        )}
-                      </>
+        {/* Mobile & Tablet portrait: vertical layout */}
+        <div className="lg:hidden space-y-4">
+          <div>
+            <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
+              1º Bacharelato
+            </h4>
+            <div className="space-y-2">
+              {byCourse("curso1").map((s1, i) => {
+                const dependencies = s1PinsMap[s1.subject] ?? [];
+                const isPinned = dependencies.length > 0;
+                const isUserRequiredCurso1 = userRequiredCurso1.includes(s1.subject);
+                const selected = picks[i];
+
+                return (
+                  <div key={i}>
+                    {isPinned || selected || isUserRequiredCurso1 ? (
+                      <Curso1SubjectCard
+                        subject={selected || s1.subject}
+                        dependencies={dependencies}
+                        isUserRequired={isUserRequiredCurso1}
+                        types={openPicksBySubject[selected || s1.subject] ?? []}
+                        selected={selected ? true : false}
+                        onClear={!isUserRequiredCurso1 ? () => { const np = { ...picks, [i]: "" }; setPicks(np); refreshOpenPicks(np); } : undefined}
+                      />
                     ) : (
-                      <span className="text-sm text-gray-400">+ Engadir materia</span>
+                      <AddSubjectButton onClick={() => openModal(i)} />
                     )}
                   </div>
-                  {openSlot === i && (
-                    <div className="absolute top-full left-0 right-0 z-20 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg max-h-52 overflow-y-auto">
-                      {localOpenPicks.filter((pick) => {
-                        if (pinnedSubjects.has(pick.subject)) return false;
-                        const otherPicks = Object.entries(picks).filter(([k]) => Number(k) !== i).map(([, v]) => v);
-                        return !otherPicks.includes(pick.subject);
-                      }).map((pick) => (
-                        <button
-                          key={pick.subject}
-                          className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-700 flex items-center justify-between gap-2"
-                          onClick={() => { const np = { ...picks, [i]: pick.subject }; setPicks(np); setOpenSlot(null); refreshOpenPicks(np); }}
-                        >
-                          <span>{formatSubject(pick.subject)}</span>
-                          <span className="flex gap-1 shrink-0">
-                            {pick.types.map((t) => <TypeBadge key={t} type={t} />)}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
+                );
+              })}
+            </div>
+          </div>
 
-              {/* curso2 card */}
-              {s2 ? (
-                <div
-                  className="rounded-xl px-3 py-2 flex flex-col gap-1 bg-gray-100 border border-gray-200"
-                  style={{ borderLeftColor: s2Color?.pin, borderLeftWidth: "6px" }}
-                >
-                  <span className="text-sm font-semibold text-gray-800">
-                    {formatSubject(s2.subject)}
-                  </span>
-                  {nonZeroWeights.length > 0 && (
-                    <div className="flex flex-wrap gap-1">
-                      {nonZeroWeights.map((w) => (
-                        <span
-                          key={w.degree}
-                          className={`text-xs px-1.5 py-0.5 rounded font-semibold ${
-                            w.weight === 2
-                              ? "bg-violet-100 text-violet-700"
-                              : "bg-orange-100 text-orange-700"
-                          }`}
-                        >
-                          {w.degree} ×{w.weight}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div />
-              )}
-            </Fragment>
-          );
-        })}
+          <div>
+            <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
+              2º Bacharelato
+            </h4>
+            <div className="space-y-2">
+              {byCourse("curso2").map((s2, i) => {
+                const s2Color = s2ColorMap[s2.subject];
+                const nonZeroWeights = s2.weights.filter((w) => w.weight > 0);
+
+                return (
+                  <Curso2SubjectCard
+                    key={i}
+                    subject={s2.subject}
+                    isUserRequired={userRequiredSubjects.has(s2.subject)}
+                    types={openPicksBySubject[s2.subject] ?? []}
+                    weights={nonZeroWeights}
+                    degreeColorMap={degreeColorMap}
+                    borderColor={s2Color?.pin}
+                    mark={subjectMarks[s2.subject] ?? 10}
+                    onMarkChange={(mark) => handleMarkChange(s2.subject, mark)}
+                    isHighlighted={contributingSubjects.has(s2.subject)}
+                  />
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile modal for open picks selection */}
+        {modalSlotIndex !== null && (
+          <SelectModal
+            isOpen={modalOpen}
+            onClose={() => setModalOpen(false)}
+            onSelect={(subject) => {
+              const np = { ...picks, [modalSlotIndex]: subject };
+              setPicks(np);
+              const pick = localOpenPicks.find((p) => p.subject === subject);
+              if (pick) {
+                setLocalOpenPicks([...localOpenPicks, pick]);
+              }
+              refreshOpenPicks(np);
+            }}
+            options={localOpenPicks
+              .filter((pick) => {
+                if (pick.course !== "curso1") return false;
+                if (pinnedSubjects.has(pick.subject)) return false;
+                const otherPicks = Object.entries(picks)
+                  .filter(([k]) => Number(k) !== modalSlotIndex)
+                  .map(([, v]) => v);
+                return !otherPicks.includes(pick.subject);
+              })
+              .map((pick) => ({
+                label: pick.subject,
+                value: pick.subject,
+                badge: pick.types.map((t) => <TypeBadge key={t} type={t} />),
+              }))}
+            title="Select subject"
+            searchPlaceholder="Search subjects..."
+          />
+        )}
       </div>
     </div>
   );

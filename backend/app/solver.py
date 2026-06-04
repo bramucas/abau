@@ -6,6 +6,17 @@ from app.models import Constraint, DegreePreference, DegreeScore, OpenPick, Open
 logger = logging.getLogger(__name__)
 
 MAX_OPTIMAL_MODELS = 5
+_WEIGHT_BASE = 100
+_WEIGHT_DECAY = 0.9
+
+
+def _rank_to_weight(rank: int) -> int:
+    """Convert a 1-based preference rank to an integer optimization weight.
+
+    Rank 1 (most preferred) gets _WEIGHT_BASE; each subsequent rank is
+    _WEIGHT_DECAY times the previous, so preferences are spaced ~10% apart.
+    """
+    return round(_WEIGHT_BASE * (_WEIGHT_DECAY ** (rank - 1)))
 
 
 def _build_instance_lp(
@@ -15,7 +26,7 @@ def _build_instance_lp(
     lines: list[str] = []
 
     for pref in preferences:
-        lines.append(f'orden({pref.rank}, "{pref.degree}").')
+        lines.append(f'importancia({_rank_to_weight(pref.rank)}, "{pref.degree}").')
 
     for c in constraints:
         if c.type == "force_modality":
@@ -32,7 +43,7 @@ def _build_instance_lp(
 
 def _parse_plan(atoms: list[clingo.Symbol], score: int | None = None) -> Plan:
     modality: str = ""
-    raw_subjects: list[tuple[str, str, str]] = []
+    raw_subjects: list[tuple[str, str]] = []
     raw_weights: dict[str, list[WeightEntry]] = {}
     raw_deps: dict[str, list[str]] = {}
 
@@ -40,11 +51,10 @@ def _parse_plan(atoms: list[clingo.Symbol], score: int | None = None) -> Plan:
         if atom.name == "s_mod" and len(atom.arguments) == 1:
             modality = str(atom.arguments[0]).strip('"')
 
-        elif atom.name == "s" and len(atom.arguments) == 3:
+        elif atom.name == "s" and len(atom.arguments) == 2:
             course = str(atom.arguments[0])
-            kind = str(atom.arguments[1])
-            subject = str(atom.arguments[2]).strip('"')
-            raw_subjects.append((course, kind, subject))
+            subject = str(atom.arguments[1]).strip('"')
+            raw_subjects.append((course, subject))
 
         elif atom.name == "dependencia" and len(atom.arguments) == 2:
             s2 = str(atom.arguments[0]).strip('"')
@@ -54,18 +64,17 @@ def _parse_plan(atoms: list[clingo.Symbol], score: int | None = None) -> Plan:
         elif atom.name == "selected_weight" and len(atom.arguments) == 3:
             degree = str(atom.arguments[0]).strip('"')
             subject = str(atom.arguments[1]).strip('"')
-            w = atom.arguments[2].number
+            w = (atom.arguments[2].number) / 10
             raw_weights.setdefault(subject, []).append(WeightEntry(degree=degree, weight=w))
 
     subjects = [
         SubjectEntry(
             course=course,
-            type=kind,
             subject=subject,
             weights=raw_weights.get(subject, []),
             depends_on=raw_deps.get(subject, []) if course == "curso2" else [],
         )
-        for course, kind, subject in raw_subjects
+        for course, subject in raw_subjects
     ]
 
     degree_totals: dict[str, int] = {}
@@ -98,8 +107,8 @@ def _solve_open_picks(
 
     lines: list[str] = []
     for pref in preferences:
-        lines.append(f'orden({pref.rank}, "{pref.degree}").')
-    lines.append(f':- not s_mod("{modality}").')
+        lines.append(f'importancia({_rank_to_weight(pref.rank)}, "{pref.degree}").')
+    lines.append(f':- not s_mod("{modality}").') 
     for subj in curso2_subjects:
         lines.append(f':- not s(curso2, "{subj}").')
     for subj in curso1_fixed:
@@ -112,16 +121,17 @@ def _solve_open_picks(
     last_atoms: list[clingo.Symbol] = []
     with ctl.solve(yield_=True) as handle:
         for model in handle:
-            last_atoms = list(model.symbols(atoms=True))
+            last_atoms = list(model.symbols(shown=True))
 
-    raw: dict[str, list[str]] = {}
+    raw: dict[tuple[str, str], list[str]] = {}
     for atom in last_atoms:
-        if atom.name == "open_pick" and len(atom.arguments) == 2:
-            subject = str(atom.arguments[0]).strip('"')
+        if atom.name == "open_pick" and len(atom.arguments) == 3:
+            course = str(atom.arguments[0])
             kind = str(atom.arguments[1])
-            raw.setdefault(subject, []).append(kind)
+            subject = str(atom.arguments[2]).strip('"')
+            raw.setdefault((course, subject), []).append(kind)
 
-    open_picks = [OpenPick(subject=s, types=t) for s, t in raw.items()]
+    open_picks = [OpenPick(course=course, subject=subject, types=types) for (course, subject), types in raw.items()]
 
     logger.debug("open_picks for %s: %d", curso2_subjects, len(open_picks))
     return open_picks
@@ -144,7 +154,7 @@ def solve(request: SolveRequest) -> SolveResponse | None:
     with ctl.solve(yield_=True) as handle:
         for model in handle:
             if model.optimality_proven:
-                optimal_plans.append((list(model.cost), list(model.symbols(atoms=True))))
+                optimal_plans.append((list(model.cost), list(model.symbols(shown=True))))
 
     if not optimal_plans:
         logger.debug('no valid plan found')

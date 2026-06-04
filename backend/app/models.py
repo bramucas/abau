@@ -19,7 +19,7 @@ class SolveRequest(BaseModel):
 
 class WeightEntry(BaseModel):
     degree: str
-    weight: int
+    weight: float
 
 
 class DegreeScore(BaseModel):
@@ -28,13 +28,13 @@ class DegreeScore(BaseModel):
 
 
 class OpenPick(BaseModel):
+    course: Literal["curso1", "curso2"]
     subject: str
     types: list[Literal["oblig", "opcion", "optativa"]]
 
 
 class SubjectEntry(BaseModel):
     course: Literal["curso1", "curso2"]
-    type: Literal["oblig", "opcion", "optativa"]
     subject: str
     weights: list[WeightEntry] = []
     depends_on: list[str] = []

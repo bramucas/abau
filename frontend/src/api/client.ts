@@ -26,13 +26,13 @@ export interface WeightEntry {
 
 export interface SubjectEntry {
   course: "curso1" | "curso2";
-  type: "oblig" | "opcion" | "optativa";
   subject: string;
   weights: WeightEntry[];
   depends_on: string[];
 }
 
 export interface OpenPick {
+  course: "curso1" | "curso2";
   subject: string;
   types: ("oblig" | "opcion" | "optativa")[];
 }
@@ -60,8 +60,17 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
     ...init,
   });
   if (!res.ok) {
-    const detail = await res.text();
-    throw new Error(detail || `HTTP ${res.status}`);
+    const text = await res.text();
+    let errorMessage = text || `HTTP ${res.status}`;
+    try {
+      const errorData = JSON.parse(text);
+      if (errorData.detail) {
+        errorMessage = errorData.detail;
+      }
+    } catch {
+      // Not JSON, use text as-is
+    }
+    throw new Error(errorMessage);
   }
   return res.json() as Promise<T>;
 }

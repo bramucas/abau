@@ -5,44 +5,44 @@
 %       esto se puede aprovechar para mejorar los tiempos.
 
 %%%% CIENCIAS %%%%
-card(curso1, "ciencias", oblig, 1).
-oblig(curso1, "ciencias", "matematicas_i").
+card(curso1, "Ciencias", oblig, 1).
+oblig(curso1, "Ciencias", "Matemáticas I").
 
-card(curso2, "ciencias", oblig, 1).
-oblig(curso2, "ciencias", "matematicas_ii").
-oblig(curso2, "ciencias", "matematicas_aplicadas_as_ciencias_sociais_ii").
+card(curso2, "Ciencias", oblig, 1).
+oblig(curso2, "Ciencias", "Matemáticas II").
+oblig(curso2, "Ciencias", "Matemáticas Aplicadas ás Ciencias Sociais II").
 
 %%%%% ARTES PLASTICAS %%%%%
 
-card(curso1, "artes_plasticas", oblig, 1).
-oblig(curso1, "artes_plasticas", "debuxo_artistico_i").
+card(curso1, "Artes Plásticas", oblig, 1).
+oblig(curso1, "Artes Plásticas", "Debuxo Artístico I").
 
-card(curso2, "artes_plasticas", oblig, 1).
-oblig(curso2, "artes_plasticas", "debuxo_artistico_ii").
+card(curso2, "Artes Plásticas", oblig, 1).
+oblig(curso2, "Artes Plásticas", "Debuxo Artístico II").
 
 %%%% ARTES MUSICA %%%%%
 
-card(curso1, "artes_musica", oblig, 1).
-oblig(curso1, "artes_musica", "analise_musical_i").
-oblig(curso1, "artes_musica", "artes_escenicas_i").
+card(curso1, "Artes Musicais", oblig, 1).
+oblig(curso1, "Artes Musicais", "Análise Musical I").
+oblig(curso1, "Artes Musicais", "Artes Escénicas I").
 
-card(curso2, "artes_musica", oblig, 1).
-oblig(curso2, "artes_musica", "analise_musical_ii").
-oblig(curso2, "artes_musica", "artes_escenicas_ii").
+card(curso2, "Artes Musicais", oblig, 1).
+oblig(curso2, "Artes Musicais", "Análise Musical II").
+oblig(curso2, "Artes Musicais", "Artes Escénicas II").
 
 %%%% HUMANIDADES %%%%%
 
-card(curso1, "humanidades", oblig, 1).
-oblig(curso1, "humanidades", "latin_i").
-oblig(curso1, "humanidades", "matematicas_aplicadas_as_ciencias_sociais_i").
+card(curso1, "Humanidades", oblig, 1).
+oblig(curso1, "Humanidades", "Latín I").
+oblig(curso1, "Humanidades", "Matemáticas Aplicadas ás Ciencias Sociais I").
 
-card(curso2, "humanidades", oblig, 1).
-oblig(curso2, "humanidades", "latin_ii").
-oblig(curso2, "humanidades", "matematicas_aplicadas_as_ciencias_sociais_ii").
+card(curso2, "Humanidades", oblig, 1).
+oblig(curso2, "Humanidades", "Latín II").
+oblig(curso2, "Humanidades", "Matemáticas Aplicadas ás Ciencias Sociais II").
 
 %%%% GENERAL %%%%
-card(curso1, "general", oblig, 1).
-oblig(curso1, "general", "matematicas_generales").
+card(curso1, "Xeral", oblig, 1).
+oblig(curso1, "Xeral", "Matemáticas Xerais").
 
-card(curso2, "general", oblig, 1).
-oblig(curso2, "general", "ciencias_xerais").
+card(curso2, "Xeral", oblig, 1).
+oblig(curso2, "Xeral", "Ciencias Xerais").

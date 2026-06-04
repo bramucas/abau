@@ -13,15 +13,17 @@ import ConstraintPanel from "../components/ConstraintPanel";
 import DegreeRanker from "../components/DegreeRanker";
 
 interface Props {
+  selected: string[];
+  onSelectedChange: (v: string[]) => void;
+  constraints: Constraint[];
+  onConstraintsChange: (v: Constraint[]) => void;
   onSolve: (preferences: DegreePreference[], response: SolveResponse) => void;
 }
 
-export default function InputPage({ onSolve }: Props) {
+export default function InputPage({ selected, onSelectedChange, constraints, onConstraintsChange, onSolve }: Props) {
   const [degrees, setDegrees] = useState<string[]>([]);
   const [modalities, setModalities] = useState<string[]>([]);
   const [subjects, setSubjects] = useState<SubjectOption[]>([]);
-  const [selected, setSelected] = useState<string[]>([]);
-  const [constraints, setConstraints] = useState<Constraint[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -54,11 +56,10 @@ export default function InputPage({ onSolve }: Props) {
       <div className="max-w-xl mx-auto px-4 py-12">
         <div className="text-center mb-10">
           <h1 className="text-4xl font-bold text-indigo-900 tracking-tight mb-2">
-            abau
+            Escolle o teu plan de bacharelato
           </h1>
           <p className="text-gray-500 text-sm">
-            Elixe as túas materias de Bacharelato para acadar a carreira que
-            desexas
+            Optimiza a proba de acceso á universidade para acadar a carreira que desexas
           </p>
         </div>
 
@@ -69,7 +70,7 @@ export default function InputPage({ onSolve }: Props) {
           <DegreeRanker
             degrees={degrees}
             selected={selected}
-            onChange={setSelected}
+            onChange={onSelectedChange}
           />
         </div>
 
@@ -78,7 +79,7 @@ export default function InputPage({ onSolve }: Props) {
             modalities={modalities}
             subjects={subjects}
             constraints={constraints}
-            onChange={setConstraints}
+            onChange={onConstraintsChange}
           />
         </div>
 

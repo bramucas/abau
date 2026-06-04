@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronUp, Search, X } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown, ChevronUp, GripVertical, Search, X } from "lucide-react";
+import { SelectModal } from "./SelectModal";
 
 interface Props {
   degrees: string[];
@@ -7,30 +8,19 @@ interface Props {
   onChange: (selected: string[]) => void;
 }
 
+const MAX_DEGREES = 5;
+
 export default function DegreeRanker({ degrees, selected, onChange }: Props) {
-  const [search, setSearch] = useState("");
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
 
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
-
-  const filtered = degrees.filter(
-    (d) =>
-      d.toLowerCase().includes(search.toLowerCase()) && !selected.includes(d)
-  );
+  const filtered = degrees.filter((d) => !selected.includes(d));
 
   const add = (d: string) => {
+    if (selected.length >= MAX_DEGREES) return;
     onChange([...selected, d]);
-    setSearch("");
-    setOpen(false);
+    setModalOpen(false);
   };
 
   const remove = (d: string) => onChange(selected.filter((x) => x !== d));
@@ -51,45 +41,41 @@ export default function DegreeRanker({ degrees, selected, onChange }: Props) {
 
   return (
     <div>
-      <div ref={ref} className="relative mb-4">
-        <div className="flex items-center gap-2 border border-gray-200 rounded-lg px-3 py-2 focus-within:border-indigo-400 focus-within:ring-1 focus-within:ring-indigo-200 transition">
+      {/* Modal trigger button - shown when not at max degrees */}
+      {selected.length < MAX_DEGREES && (
+        <button
+          onClick={() => setModalOpen(true)}
+          className="w-full mb-4 flex items-center gap-2 border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 hover:border-indigo-400 hover:bg-indigo-50 transition-colors"
+        >
           <Search size={15} className="text-gray-400 shrink-0" />
-          <input
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setOpen(true);
-            }}
-            onFocus={() => setOpen(true)}
-            onClick={() => setOpen(true)}
-            placeholder="Buscar carreira..."
-            className="flex-1 outline-none text-sm text-gray-700 placeholder-gray-400 bg-transparent"
-          />
-        </div>
-
-        {open && filtered.length > 0 && (
-          <div className="absolute z-20 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-56 overflow-auto">
-            {filtered.map((d) => (
-              <button
-                key={d}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => add(d)}
-                className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-700 transition-colors"
-              >
-                {d}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+          <span>Buscar carreira...</span>
+        </button>
+      )}
 
       {selected.length > 0 ? (
         <div className="space-y-2">
           {selected.map((d, i) => (
             <div
               key={d}
-              className="flex items-center gap-3 px-3 py-2.5 bg-gray-50 rounded-lg border border-gray-100"
+              draggable
+              onDragStart={() => setDragIndex(i)}
+              onDragOver={(e) => { e.preventDefault(); setDragOverIndex(i); }}
+              onDrop={() => {
+                if (dragIndex === null || dragIndex === i) return;
+                const arr = [...selected];
+                arr.splice(i, 0, arr.splice(dragIndex, 1)[0]);
+                onChange(arr);
+                setDragIndex(null);
+                setDragOverIndex(null);
+              }}
+              onDragEnd={() => { setDragIndex(null); setDragOverIndex(null); }}
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-lg border transition-colors ${
+                dragOverIndex === i && dragIndex !== i
+                  ? "bg-indigo-50 border-indigo-300"
+                  : "bg-gray-50 border-gray-100"
+              } ${dragIndex === i ? "opacity-40" : "opacity-100"}`}
             >
+              <GripVertical size={14} className="text-gray-300 shrink-0 cursor-grab active:cursor-grabbing" />
               <span className="w-6 h-6 flex items-center justify-center bg-indigo-100 text-indigo-700 text-xs font-bold rounded-full shrink-0">
                 {i + 1}
               </span>
@@ -124,6 +110,19 @@ export default function DegreeRanker({ degrees, selected, onChange }: Props) {
           Engade polo menos unha carreira para continuar
         </p>
       )}
+
+      {/* Modal for degree selection */}
+      <SelectModal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        onSelect={(degree) => add(degree)}
+        options={filtered.map((d) => ({
+          label: d,
+          value: d,
+        }))}
+        title="Select degree"
+        searchPlaceholder="Search degrees..."
+      />
     </div>
   );
 }

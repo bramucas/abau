@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
-import { DegreePreference, SolveResponse } from "../api/client";
+import { SolveRequest, SolveResponse } from "../api/client";
 import PlanCard from "../components/PlanCard";
 
 interface Props {
+  request: SolveRequest;
   response: SolveResponse;
-  preferences: DegreePreference[];
   onBack: () => void;
 }
 
-export default function ResultsPage({ response, preferences, onBack }: Props) {
+export default function ResultsPage({ request, response, onBack }: Props) {
   const [active, setActive] = useState(0);
   const { plans } = response;
 
@@ -36,12 +36,12 @@ export default function ResultsPage({ response, preferences, onBack }: Props) {
         </div>
 
         {plans.length > 1 && (
-          <div className="flex gap-2 mb-6 overflow-x-auto pb-1">
+          <div className="grid grid-cols-3 lg:flex gap-2 mb-6 lg:overflow-x-auto lg:pb-1">
             {plans.map((_, i) => (
               <button
                 key={i}
                 onClick={() => setActive(i)}
-                className={`shrink-0 px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
+                className={`lg:shrink-0 px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
                   active === i
                     ? "bg-indigo-600 text-white shadow-sm"
                     : "bg-white text-gray-500 hover:bg-indigo-50 border border-gray-200"
@@ -55,7 +55,7 @@ export default function ResultsPage({ response, preferences, onBack }: Props) {
 
         {plans.map((plan, i) => (
           <div key={i} style={{ display: i === active ? "block" : "none" }}>
-            <PlanCard {...plan} preferences={preferences} />
+            <PlanCard {...plan} request={request} />
           </div>
         ))}
       </div>
