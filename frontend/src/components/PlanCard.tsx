@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { User } from "lucide-react";
-import { DegreeScore, OpenPick, Plan, SolveRequest, postOpenPicks } from "../api/client";
+import { OpenPick, Plan, SolveRequest, postOpenPicks } from "../api/client";
 import { SelectModal } from "./SelectModal";
 import { Curso1SubjectCard } from "./Curso1SubjectCard";
 import { Curso2SubjectCard } from "./Curso2SubjectCard";
@@ -53,6 +53,16 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
   const [localOpenPicks, setLocalOpenPicks] = useState<OpenPick[]>(open_picks);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalSlotIndex, setModalSlotIndex] = useState<number | null>(null);
+  
+  // Initialize all curso2 subjects with mark 10
+  const [subjectMarks, setSubjectMarks] = useState<Record<string, number>>(() => {
+    const initialMarks: Record<string, number> = {};
+    subjects.filter((s) => s.course === "curso2").forEach((s) => {
+      initialMarks[s.subject] = 10;
+    });
+    return initialMarks;
+  });
+  
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -139,6 +149,38 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
     }
   };
 
+  const handleMarkChange = (subject: string, mark: number) => {
+    setSubjectMarks({ ...subjectMarks, [subject]: mark });
+  };
+
+  const calculateSimulatedScores = () => {
+    return degree_scores.map((ds) => {
+      // Get all curso2 subjects and their weighted scores for this degree
+      const curso2Subjects = subjects.filter((s) => s.course === "curso2");
+      const weightedScores = curso2Subjects
+        .map((s) => {
+          const weight = s.weights.find((w) => w.degree === ds.degree)?.weight ?? 0;
+          const mark = subjectMarks[s.subject] ?? 10;
+          return mark * weight;
+        })
+        .sort((a, b) => b - a); // Sort descending to get top 2
+
+      // Take the best 2 weighted scores
+      const top2Sum = weightedScores.slice(0, 2).reduce((sum, score) => sum + score, 0);
+      
+      // Simulated score = 10 (base) + top2Sum
+      const simulatedScore = 10 + top2Sum;
+
+      return {
+        degree: ds.degree,
+        max_score: ds.max_score,
+        simulated_score: simulatedScore,
+      };
+    });
+  };
+
+  const simulatedScores = calculateSimulatedScores();
+
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
       <div className="mb-5">
@@ -156,16 +198,18 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
           )}
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {degree_scores.map((ds: DegreeScore) => {
-            const dc = degreeColorMap[ds.degree];
+          {simulatedScores.map((ss) => {
+            const dc = degreeColorMap[ss.degree];
             return (
               <span
-                key={ds.degree}
+                key={ss.degree}
                 className="text-xs px-2.5 py-1 rounded-lg font-semibold flex items-center gap-1.5"
                 style={{ background: dc?.bg ?? "#f3f4f6", color: dc?.text ?? "#374151" }}
               >
-                {ds.degree}
-                <span className="font-bold opacity-60">{ds.max_score}/14</span>
+                {ss.degree}
+                <span className="font-bold opacity-60">
+                  {ss.simulated_score.toFixed(2)}/14
+                </span>
               </span>
             );
           })}
@@ -216,6 +260,8 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
                     weights={nonZeroWeights}
                     degreeColorMap={degreeColorMap}
                     borderColor={s2Color?.pin}
+                    mark={subjectMarks[s2.subject] ?? 10}
+                    onMarkChange={(mark) => handleMarkChange(s2.subject, mark)}
                   />
                 ) : (
                   <div />
@@ -276,6 +322,8 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
                     weights={nonZeroWeights}
                     degreeColorMap={degreeColorMap}
                     borderColor={s2Color?.pin}
+                    mark={subjectMarks[s2.subject] ?? 10}
+                    onMarkChange={(mark) => handleMarkChange(s2.subject, mark)}
                   />
                 );
               })}

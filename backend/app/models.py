@@ -19,7 +19,7 @@ class SolveRequest(BaseModel):
 
 class WeightEntry(BaseModel):
     degree: str
-    weight: int
+    weight: float
 
 
 class DegreeScore(BaseModel):
