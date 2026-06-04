@@ -137,34 +137,80 @@ def _solve_open_picks(
     return open_picks
 
 
+def _solve_top_n_plans(
+    asp_file: str,
+    instance_lp: str,
+    max_plans: int = MAX_OPTIMAL_MODELS,
+) -> list[tuple[list[int], list[clingo.Symbol]]]:
+    """Find top N plans using iterative optN approach.
+    
+    Since clingo doesn't have a built-in --opt-mode=topN, we iteratively:
+    1. Find all optimal models with optN
+    2. Exclude models with that cost
+    3. Repeat until we have N plans total
+    
+    This workaround is based on: https://github.com/potassco/clingo/issues/110
+    """
+    all_plans: list[tuple[list[int], list[clingo.Symbol]]] = []
+    excluded_costs: set[int] = set()
+    
+    while len(all_plans) < max_plans:
+        ctl = clingo.Control(["--opt-mode=optN", f"--models=0", "--project=auto"])
+        ctl.load(asp_file)
+        
+        # Build instance with exclusion constraints
+        current_instance = instance_lp
+        for excluded_cost in excluded_costs:
+            current_instance += f"\n :- #sum{{ Coef*I, Grado, Asig : importancia(I,Grado), s(curso2, Asig), weight(Grado,Asig,Coef) }} >= {excluded_cost}."
+        
+        logger.debug("current instance: \n%s", current_instance)
+        ctl.add("base", [], current_instance)
+        ctl.ground([("base", [])])
+        logger.info("solving iteration %d for top-N plans...", len(excluded_costs) + 1)
+        
+        iteration_plans: list[tuple[list[int], list[clingo.Symbol]]] = []
+        
+        with ctl.solve(yield_=True) as handle:
+            for model in handle:
+                if model.optimality_proven:
+                    iteration_plans.append((list(model.cost), list(model.symbols(shown=True))))
+        
+        if not iteration_plans:
+            # No more plans found
+            break
+        
+        # Add this tier of plans
+        all_plans.extend(iteration_plans)
+        
+        # Exclude this cost tier for next iteration
+        if iteration_plans:
+            excluded_costs.add(-iteration_plans[0][0][0])  # Cost is negative
+        
+        logger.debug(f'found {len(iteration_plans)} plans at tier {len(excluded_costs)}, total: {len(all_plans)}')
+    
+    return all_plans[:max_plans]
+
+
 def solve(request: SolveRequest) -> SolveResponse | None:
     asp_dir = settings.asp_dir
-
-    ctl = clingo.Control(["--opt-mode=optN", f"--models={MAX_OPTIMAL_MODELS}", "--project=auto"])
-    ctl.load(str(asp_dir / "abau_optimize_2nd_course.lp"))
-
     instance_lp = _build_instance_lp(request.preferences, request.constraints)
     logger.debug("instance_lp:\n%s", instance_lp)
-    ctl.add("base", [], instance_lp)
-    ctl.ground([("base", [])])
-    logger.info("grounding done, solving...")
-
-    optimal_plans: list[tuple[list[int], list[clingo.Symbol]]] = []
-
-    with ctl.solve(yield_=True) as handle:
-        for model in handle:
-            if model.optimality_proven:
-                optimal_plans.append((list(model.cost), list(model.symbols(shown=True))))
-
-    if not optimal_plans:
+    
+    top_plans = _solve_top_n_plans(
+        asp_file=str(asp_dir / "abau_optimize_2nd_course.lp"),
+        instance_lp=instance_lp,
+        max_plans=MAX_OPTIMAL_MODELS,
+    )
+    
+    if not top_plans:
         logger.debug('no valid plan found')
         return None
-
-    logger.debug(f'optimal plans: {len(optimal_plans)}')
+    
+    logger.debug(f'returning {len(top_plans)} best plans')
 
     plans = [
         _parse_plan(atoms, score=(-cost[0]) if cost else None)
-        for cost, atoms in optimal_plans
+        for cost, atoms in top_plans
     ]
 
     for plan in plans:
