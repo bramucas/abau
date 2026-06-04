@@ -224,14 +224,20 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
                   .map((s) => `${s.subject}: ${s.mark} × ${s.weight} = ${s.score.toFixed(2)}`)
                   .join('\n')}`
               : 'Sen materias que contribúan';
+            const isActive = hoveredDegree === ss.degree;
             return (
               <span
                 key={ss.degree}
                 className="text-xs px-2.5 py-1 rounded-lg font-semibold flex items-center gap-1.5 cursor-pointer transition-all"
-                style={{ background: dc?.bg ?? "#f3f4f6", color: dc?.text ?? "#374151" }}
+                style={{ 
+                  background: dc?.bg ?? "#f3f4f6", 
+                  color: dc?.text ?? "#374151",
+                  ...(isActive && { outline: "2px solid rgba(79, 70, 229, 0.5)", outlineOffset: "1px" })
+                }}
                 title={tooltipText}
                 onMouseEnter={() => setHoveredDegree(ss.degree)}
                 onMouseLeave={() => setHoveredDegree(null)}
+                onClick={() => setHoveredDegree(isActive ? null : ss.degree)}
               >
                 {ss.degree}
                 <span className="font-bold opacity-60">
