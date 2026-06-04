@@ -64,7 +64,7 @@ def _parse_plan(atoms: list[clingo.Symbol], score: int | None = None) -> Plan:
         elif atom.name == "selected_weight" and len(atom.arguments) == 3:
             degree = str(atom.arguments[0]).strip('"')
             subject = str(atom.arguments[1]).strip('"')
-            w = atom.arguments[2].number
+            w = (atom.arguments[2].number) / 10
             raw_weights.setdefault(subject, []).append(WeightEntry(degree=degree, weight=w))
 
     subjects = [

@@ -1,8 +1,9 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { User } from "lucide-react";
-import { DegreeScore, OpenPick, Plan, SolveRequest, postOpenPicks } from "../api/client";
+import { OpenPick, Plan, SolveRequest, postOpenPicks } from "../api/client";
 import { SelectModal } from "./SelectModal";
-import { SubjectCard } from "./SubjectCard";
+import { Curso1SubjectCard } from "./Curso1SubjectCard";
+import { Curso2SubjectCard } from "./Curso2SubjectCard";
 import { AddSubjectButton } from "./AddSubjectButton";
 
 // Pastel colors for degree badges — bg/bgStrong/text
@@ -52,6 +53,17 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
   const [localOpenPicks, setLocalOpenPicks] = useState<OpenPick[]>(open_picks);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalSlotIndex, setModalSlotIndex] = useState<number | null>(null);
+  const [hoveredDegree, setHoveredDegree] = useState<string | null>(null);
+  
+  // Initialize all curso2 subjects with mark 10
+  const [subjectMarks, setSubjectMarks] = useState<Record<string, number>>(() => {
+    const initialMarks: Record<string, number> = {};
+    subjects.filter((s) => s.course === "curso2").forEach((s) => {
+      initialMarks[s.subject] = 10;
+    });
+    return initialMarks;
+  });
+  
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -138,6 +150,56 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
     }
   };
 
+  const handleMarkChange = (subject: string, mark: number) => {
+    setSubjectMarks({ ...subjectMarks, [subject]: mark });
+  };
+
+  const calculateSimulatedScores = () => {
+    return degree_scores.map((ds) => {
+      // Get all curso2 subjects and their weighted scores for this degree
+      const curso2Subjects = subjects.filter((s) => s.course === "curso2");
+      const subjectScores = curso2Subjects
+        .map((s) => {
+          const weight = s.weights.find((w) => w.degree === ds.degree)?.weight ?? 0;
+          const rawMark = subjectMarks[s.subject] ?? 10;
+          // Marks < 5 count as 0
+          const mark = rawMark < 5 ? 0 : rawMark;
+          return {
+            subject: s.subject,
+            score: mark * weight,
+            weight,
+            mark,
+          };
+        })
+        .sort((a, b) => b.score - a.score); // Sort descending to get top 2
+
+      // Take the best 2 weighted scores
+      const top2 = subjectScores.slice(0, 2);
+      const top2Sum = top2.reduce((sum, s) => sum + s.score, 0);
+      
+      // Simulated score = 10 (base) + top2Sum
+      const simulatedScore = 10 + top2Sum;
+
+      return {
+        degree: ds.degree,
+        max_score: ds.max_score,
+        simulated_score: simulatedScore,
+        contributing_subjects: top2.filter((s) => s.score > 0),
+      };
+    });
+  };
+
+  const simulatedScores = calculateSimulatedScores();
+
+  // Get subjects contributing to the hovered degree
+  const contributingSubjects = hoveredDegree
+    ? new Set(
+        simulatedScores
+          .find((ss) => ss.degree === hoveredDegree)
+          ?.contributing_subjects.map((s) => s.subject) ?? []
+      )
+    : new Set<string>();
+
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
       <div className="mb-5">
@@ -155,16 +217,32 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
           )}
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {degree_scores.map((ds: DegreeScore) => {
-            const dc = degreeColorMap[ds.degree];
+          {simulatedScores.map((ss) => {
+            const dc = degreeColorMap[ss.degree];
+            const tooltipText = ss.contributing_subjects.length > 0
+              ? `Materias que contribúen:\n${ss.contributing_subjects
+                  .map((s) => `${s.subject}: ${s.mark} × ${s.weight} = ${s.score.toFixed(2)}`)
+                  .join('\n')}`
+              : 'Sen materias que contribúan';
+            const isActive = hoveredDegree === ss.degree;
             return (
               <span
-                key={ds.degree}
-                className="text-xs px-2.5 py-1 rounded-lg font-semibold flex items-center gap-1.5"
-                style={{ background: dc?.bg ?? "#f3f4f6", color: dc?.text ?? "#374151" }}
+                key={ss.degree}
+                className="text-xs px-2.5 py-1 rounded-lg font-semibold flex items-center gap-1.5 cursor-pointer transition-all"
+                style={{ 
+                  background: dc?.bg ?? "#f3f4f6", 
+                  color: dc?.text ?? "#374151",
+                  ...(isActive && { outline: "2px solid rgba(79, 70, 229, 0.5)", outlineOffset: "1px" })
+                }}
+                title={tooltipText}
+                onMouseEnter={() => setHoveredDegree(ss.degree)}
+                onMouseLeave={() => setHoveredDegree(null)}
+                onClick={() => setHoveredDegree(isActive ? null : ss.degree)}
               >
-                {ds.degree}
-                <span className="font-bold opacity-60">{ds.max_score}/14</span>
+                {ss.degree}
+                <span className="font-bold opacity-60">
+                  {ss.simulated_score.toFixed(2)}/14
+                </span>
               </span>
             );
           })}
@@ -195,7 +273,7 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
             return (
               <Fragment key={i}>
                 {isPinned || selected || isUserRequiredCurso1 ? (
-                  <SubjectCard
+                  <Curso1SubjectCard
                     subject={selected || s1.subject}
                     dependencies={dependencies}
                     isUserRequired={isUserRequiredCurso1}
@@ -208,13 +286,16 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
                   <AddSubjectButton onClick={() => openModal(i)} />
                 )}
                 {s2 ? (
-                  <SubjectCard
+                  <Curso2SubjectCard
                     subject={s2.subject}
                     isUserRequired={userRequiredSubjects.has(s2.subject)}
                     types={openPicksBySubject[s2.subject] ?? []}
                     weights={nonZeroWeights}
                     degreeColorMap={degreeColorMap}
                     borderColor={s2Color?.pin}
+                    mark={subjectMarks[s2.subject] ?? 10}
+                    onMarkChange={(mark) => handleMarkChange(s2.subject, mark)}
+                    isHighlighted={contributingSubjects.has(s2.subject)}
                   />
                 ) : (
                   <div />
@@ -240,7 +321,7 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
                 return (
                   <div key={i}>
                     {isPinned || selected || isUserRequiredCurso1 ? (
-                      <SubjectCard
+                      <Curso1SubjectCard
                         subject={selected || s1.subject}
                         dependencies={dependencies}
                         isUserRequired={isUserRequiredCurso1}
@@ -267,7 +348,7 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
                 const nonZeroWeights = s2.weights.filter((w) => w.weight > 0);
 
                 return (
-                  <SubjectCard
+                  <Curso2SubjectCard
                     key={i}
                     subject={s2.subject}
                     isUserRequired={userRequiredSubjects.has(s2.subject)}
@@ -275,6 +356,9 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
                     weights={nonZeroWeights}
                     degreeColorMap={degreeColorMap}
                     borderColor={s2Color?.pin}
+                    mark={subjectMarks[s2.subject] ?? 10}
+                    onMarkChange={(mark) => handleMarkChange(s2.subject, mark)}
+                    isHighlighted={contributingSubjects.has(s2.subject)}
                   />
                 );
               })}
