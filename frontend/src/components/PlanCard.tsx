@@ -2,7 +2,8 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { User } from "lucide-react";
 import { DegreeScore, OpenPick, Plan, SolveRequest, postOpenPicks } from "../api/client";
 import { SelectModal } from "./SelectModal";
-import { SubjectCard } from "./SubjectCard";
+import { Curso1SubjectCard } from "./Curso1SubjectCard";
+import { Curso2SubjectCard } from "./Curso2SubjectCard";
 import { AddSubjectButton } from "./AddSubjectButton";
 
 // Pastel colors for degree badges — bg/bgStrong/text
@@ -195,7 +196,7 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
             return (
               <Fragment key={i}>
                 {isPinned || selected || isUserRequiredCurso1 ? (
-                  <SubjectCard
+                  <Curso1SubjectCard
                     subject={selected || s1.subject}
                     dependencies={dependencies}
                     isUserRequired={isUserRequiredCurso1}
@@ -208,7 +209,7 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
                   <AddSubjectButton onClick={() => openModal(i)} />
                 )}
                 {s2 ? (
-                  <SubjectCard
+                  <Curso2SubjectCard
                     subject={s2.subject}
                     isUserRequired={userRequiredSubjects.has(s2.subject)}
                     types={openPicksBySubject[s2.subject] ?? []}
@@ -240,7 +241,7 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
                 return (
                   <div key={i}>
                     {isPinned || selected || isUserRequiredCurso1 ? (
-                      <SubjectCard
+                      <Curso1SubjectCard
                         subject={selected || s1.subject}
                         dependencies={dependencies}
                         isUserRequired={isUserRequiredCurso1}
@@ -267,7 +268,7 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
                 const nonZeroWeights = s2.weights.filter((w) => w.weight > 0);
 
                 return (
-                  <SubjectCard
+                  <Curso2SubjectCard
                     key={i}
                     subject={s2.subject}
                     isUserRequired={userRequiredSubjects.has(s2.subject)}
