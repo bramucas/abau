@@ -43,7 +43,7 @@ export function SubjectCardBase({
   containerStyle,
 }: SubjectCardBaseProps) {
   return (
-    <div className={containerClassName} style={containerStyle}>
+    <div className={`${containerClassName} transition-all duration-200`} style={containerStyle}>
       <div className="flex items-start justify-between gap-2">
         <span className="text-xs lg:text-sm font-semibold text-gray-800 flex-1 min-w-0">{subject}</span>
         <span className="flex gap-0.5 shrink-0 items-start">

@@ -10,6 +10,7 @@ interface Curso2SubjectCardProps {
   degreeColorMap?: Record<string, { bg: string; bgStrong: string; text: string }>;
   mark?: number;
   onMarkChange?: (mark: number) => void;
+  isHighlighted?: boolean;
 }
 
 export function Curso2SubjectCard({
@@ -21,13 +22,21 @@ export function Curso2SubjectCard({
   degreeColorMap = {},
   mark = 10,
   onMarkChange,
+  isHighlighted = false,
 }: Curso2SubjectCardProps) {
   return (
     <SubjectCardBase
       subject={subject}
       types={types}
       isUserRequired={isUserRequired}
-      containerStyle={borderColor ? { borderLeftColor: borderColor, borderLeftWidth: "6px" } : undefined}
+      containerStyle={{
+        ...(borderColor && { borderLeftColor: borderColor, borderLeftWidth: "6px" }),
+        ...(isHighlighted && { 
+          boxShadow: "0 0 0 2px rgba(33, 22, 247, 0.5)", 
+          transform: "scale(1.03)",
+          backgroundColor: "#f0f4ff"
+        }),
+      }}
       bottomContent={
         <>
           {weights.length > 0 && (
