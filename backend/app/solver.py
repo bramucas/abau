@@ -1,7 +1,7 @@
 import logging
 import clingo
 from app.config import settings
-from app.models import Constraint, DegreePreference, DegreeScore, OpenPick, OpenPicksRequest, OpenPicksResponse, Plan, SolveRequest, SolveResponse, SubjectEntry, WeightEntry
+from app.models import CautiousPicksRequest, CautiousPicksResponse, Constraint, Dependency, DegreePreference, DegreeScore, OpenPick, OpenPicksRequest, OpenPicksResponse, Plan, SolveRequest, SolveResponse, SubjectEntry, WeightEntry
 
 logger = logging.getLogger(__name__)
 
@@ -155,7 +155,7 @@ def _solve_top_n_plans(
     excluded_costs: set[int] = set()
     
     while len(all_plans) < max_plans:
-        ctl = clingo.Control(["--opt-mode=optN", f"--models=0", "--project=auto"])
+        ctl = clingo.Control(["--opt-mode=optN", f"--models=5", "--project=auto"])
         ctl.load(asp_file)
         
         # Build instance with exclusion constraints
@@ -228,3 +228,62 @@ def solve_open_picks(request: OpenPicksRequest) -> OpenPicksResponse:
         request.curso1_fixed,
     )
     return OpenPicksResponse(open_picks=picks)
+
+
+def _solve_cautious(curso2_subjects: list[str]) -> list[clingo.Symbol]:
+    """Solve for cautious consequences given fixed curso2 subjects."""
+    asp_dir = settings.asp_dir
+    
+    ctl = clingo.Control(["--enum-mode=cautious", "--project=auto"])
+    ctl.load(str(asp_dir / "abau_find_cautious_picks.lp"))
+    
+    # Add constraints for fixed curso2 subjects
+    instance_lp = ""
+    for subject in curso2_subjects:
+        instance_lp += f':- not s(curso2, "{subject}").\n'
+    
+    logger.debug("cautious picks instance_lp:\n%s", instance_lp)
+    ctl.add("base", [], instance_lp)
+    ctl.ground([("base", [])])
+    logger.info("grounding done, solving for cautious picks...")
+    
+    # Collect cautious consequences
+    last_atoms: list[clingo.Symbol] = []
+    with ctl.solve(yield_=True) as handle:
+        for model in handle:
+            last_atoms = list(model.symbols(shown=True))
+    
+    return last_atoms
+
+
+def _parse_cautious_picks(atoms: list[clingo.Symbol]) -> tuple[set[str], list[Dependency]]:
+    """Parse cautious consequences into mandatory subjects and dependencies."""
+    mandatory_subjects: set[str] = set()
+    dependencies: list[Dependency] = []
+    
+    for atom in atoms:
+        if atom.name == "mandatory_pick" and len(atom.arguments) == 1:
+            subject = str(atom.arguments[0]).strip('"')
+            mandatory_subjects.add(subject)
+        elif atom.name == "dependencia" and len(atom.arguments) == 2:
+            curso2_subject = str(atom.arguments[0]).strip('"')
+            curso1_subject = str(atom.arguments[1]).strip('"')
+            dependencies.append(Dependency(
+                curso2_subject=curso2_subject,
+                curso1_subject=curso1_subject
+            ))
+    
+    return mandatory_subjects, dependencies
+
+
+def solve_cautious_picks(request: CautiousPicksRequest) -> CautiousPicksResponse:
+    """Find mandatory curso1 subjects given fixed curso2 subjects using cautious reasoning."""
+    atoms = _solve_cautious(request.curso2_subjects)
+    mandatory_subjects, dependencies = _parse_cautious_picks(atoms)
+    
+    logger.debug(f'found {len(mandatory_subjects)} mandatory subjects and {len(dependencies)} dependencies')
+    
+    return CautiousPicksResponse(
+        mandatory_subjects=sorted(mandatory_subjects),
+        dependencies=dependencies
+    )

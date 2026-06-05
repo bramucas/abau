@@ -61,3 +61,17 @@ class OpenPicksRequest(BaseModel):
 
 class OpenPicksResponse(BaseModel):
     open_picks: list[OpenPick]
+
+
+class CautiousPicksRequest(BaseModel):
+    curso2_subjects: list[str] = Field(..., min_length=1, description="Fixed second course subjects")
+
+
+class Dependency(BaseModel):
+    curso2_subject: str
+    curso1_subject: str
+
+
+class CautiousPicksResponse(BaseModel):
+    mandatory_subjects: list[str] = Field(description="First course subjects that must be picked")
+    dependencies: list[Dependency] = Field(description="Dependencies between curso2 and curso1 subjects")

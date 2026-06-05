@@ -114,3 +114,23 @@ export const postOpenPicks = (req: OpenPicksRequest) =>
     method: "POST",
     body: JSON.stringify(req),
   });
+
+export interface CautiousPicksRequest {
+  curso2_subjects: string[];
+}
+
+export interface Dependency {
+  curso2_subject: string;
+  curso1_subject: string;
+}
+
+export interface CautiousPicksResponse {
+  mandatory_subjects: string[];
+  dependencies: Dependency[];
+}
+
+export const postCautiousPicks = (req: CautiousPicksRequest) =>
+  apiFetch<CautiousPicksResponse>("/api/cautious-picks/", {
+    method: "POST",
+    body: JSON.stringify(req),
+  });
