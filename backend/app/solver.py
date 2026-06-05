@@ -43,23 +43,19 @@ def _build_instance_lp(
 
 def _parse_plan(atoms: list[clingo.Symbol], score: int | None = None) -> Plan:
     modality: str = ""
-    raw_subjects: list[tuple[str, str]] = []
+    curso2_subjects: list[str] = []
     raw_weights: dict[str, list[WeightEntry]] = {}
-    raw_deps: dict[str, list[str]] = {}
 
     for atom in atoms:
         if atom.name == "s_mod" and len(atom.arguments) == 1:
             modality = str(atom.arguments[0]).strip('"')
 
         elif atom.name == "s" and len(atom.arguments) == 2:
+            # Only curso2 subjects are returned by the solver now
             course = str(atom.arguments[0])
             subject = str(atom.arguments[1]).strip('"')
-            raw_subjects.append((course, subject))
-
-        elif atom.name == "dependencia" and len(atom.arguments) == 2:
-            s2 = str(atom.arguments[0]).strip('"')
-            s1 = str(atom.arguments[1]).strip('"')
-            raw_deps.setdefault(s2, []).append(s1)
+            if course == "curso2":
+                curso2_subjects.append(subject)
 
         elif atom.name == "selected_weight" and len(atom.arguments) == 3:
             degree = str(atom.arguments[0]).strip('"')
@@ -67,15 +63,35 @@ def _parse_plan(atoms: list[clingo.Symbol], score: int | None = None) -> Plan:
             w = (atom.arguments[2].number) / 10
             raw_weights.setdefault(subject, []).append(WeightEntry(degree=degree, weight=w))
 
-    subjects = [
-        SubjectEntry(
-            course=course,
-            subject=subject,
-            weights=raw_weights.get(subject, []),
-            depends_on=raw_deps.get(subject, []) if course == "curso2" else [],
-        )
-        for course, subject in raw_subjects
-    ]
+    # Build fixed-length subject arrays (4 slots each)
+    subjects: list[SubjectEntry] = []
+    
+    # Add 4 empty curso1 slots (to be filled by cautious picks later)
+    for _ in range(4):
+        subjects.append(SubjectEntry(
+            course="curso1",
+            subject="",  # Empty slot
+            weights=[],
+            depends_on=[],
+        ))
+    
+    # Add 4 curso2 slots (pad with empty if needed)
+    for i in range(4):
+        if i < len(curso2_subjects):
+            subject = curso2_subjects[i]
+            subjects.append(SubjectEntry(
+                course="curso2",
+                subject=subject,
+                weights=raw_weights.get(subject, []),
+                depends_on=[],  # Dependencies are now retrieved via cautious picks endpoint
+            ))
+        else:
+            subjects.append(SubjectEntry(
+                course="curso2",
+                subject="",  # Empty slot
+                weights=[],
+                depends_on=[],
+            ))
 
     degree_totals: dict[str, int] = {}
     for weights in raw_weights.values():

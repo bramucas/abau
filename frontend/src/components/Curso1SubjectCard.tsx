@@ -1,4 +1,4 @@
-import { X, Pin } from "lucide-react";
+import { X, Pin, Lock } from "lucide-react";
 import { SubjectCardBase, TypeBadge } from "./SubjectCardBase";
 
 // Curso1 Subject Card - for first course subjects with pins and selection
@@ -6,6 +6,7 @@ interface Curso1SubjectCardProps {
   subject: string;
   types?: string[];
   isUserRequired?: boolean;
+  isMandatory?: boolean; // Mandatory from cautious reasoning (not a dependency)
   dependencies?: Array<{ subject: string; color: string }>;
   selected?: boolean;
   onSelect?: () => void;
@@ -16,6 +17,7 @@ export function Curso1SubjectCard({
   subject,
   types = [],
   isUserRequired = false,
+  isMandatory = false,
   dependencies = [],
   selected = false,
   onSelect,
@@ -23,8 +25,8 @@ export function Curso1SubjectCard({
 }: Curso1SubjectCardProps) {
   const isPinned = dependencies.length > 0;
 
-  // Pinned or user-required card (fixed, cannot be removed)
-  if (isPinned || isUserRequired) {
+  // Pinned, mandatory, or user-required card (fixed, cannot be removed)
+  if (isPinned || isUserRequired || isMandatory) {
     return (
       <SubjectCardBase
         subject={subject}
@@ -42,6 +44,15 @@ export function Curso1SubjectCard({
                 <Pin size={13} fill="currentColor" style={{ color: dep.color }} />
               </span>
             ))}
+            {isMandatory && !isPinned && (
+              <span
+                className="inline-flex items-center justify-center w-5 h-5 rounded-full"
+                style={{ background: "rgba(156,163,175,0.1)", boxShadow: "0 0 0 1.5px rgba(156,163,175,0.3)" }}
+                title="Materia obrigatoria (razoamento cauteloso)"
+              >
+                <Lock size={13} style={{ color: "#6b7280" }} />
+              </span>
+            )}
           </>
         }
       />
