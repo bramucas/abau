@@ -50,6 +50,8 @@ class Plan(BaseModel):
 
 class SolveResponse(BaseModel):
     plans: list[Plan]
+    mandatory_curso1: list[str] = []
+    mandatory_curso2: list[str] = []
 
 
 class OpenPicksRequest(BaseModel):
@@ -64,7 +66,7 @@ class OpenPicksResponse(BaseModel):
 
 
 class CautiousPicksRequest(BaseModel):
-    curso2_subjects: list[str] = Field(..., min_length=1, description="Fixed second course subjects")
+    constraints: list[Constraint] = Field(default_factory=list, description="User constraints (modality, subjects)")
 
 
 class Dependency(BaseModel):
@@ -73,5 +75,5 @@ class Dependency(BaseModel):
 
 
 class CautiousPicksResponse(BaseModel):
-    mandatory_subjects: list[str] = Field(description="First course subjects that must be picked")
-    dependencies: list[Dependency] = Field(description="Dependencies between curso2 and curso1 subjects")
+    mandatory_curso1: list[str] = Field(default_factory=list, description="Mandatory first course subjects from cautious reasoning")
+    mandatory_curso2: list[str] = Field(default_factory=list, description="Mandatory second course subjects from cautious reasoning")

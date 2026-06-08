@@ -5,6 +5,7 @@ interface Curso2SubjectCardProps {
   subject: string;
   types?: string[];
   isUserRequired?: boolean;
+  isMandatory?: boolean; // Mandatory from cautious reasoning
   borderColor?: string;
   weights?: Array<{ degree: string; weight: number }>;
   degreeColorMap?: Record<string, { bg: string; bgStrong: string; text: string }>;
@@ -17,6 +18,7 @@ export function Curso2SubjectCard({
   subject,
   types = [],
   isUserRequired = false,
+  isMandatory = false,
   borderColor,
   weights = [],
   degreeColorMap = {},
@@ -29,6 +31,7 @@ export function Curso2SubjectCard({
       subject={subject}
       types={types}
       isUserRequired={isUserRequired}
+      isMandatory={isMandatory}
       containerStyle={{
         ...(borderColor && { borderLeftColor: borderColor, borderLeftWidth: "6px" }),
         ...(isHighlighted && { 

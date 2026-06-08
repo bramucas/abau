@@ -12,6 +12,5 @@
 % :- not s(curso2, "Física").
 % :- not s(curso2, "Fundamentos Artísticos").
 
-mandatory_pick(Asig) :- s(curso1, Asig).
-#show mandatory_pick/1.
-#show dependencia(Subject2, Subject1) : s(curso2, Subject2), dependencia(Subject2, Subject1).
+mandatory_pick(Curso, Asig) :- s(Curso, Asig).
+#show mandatory_pick/2.

@@ -52,6 +52,8 @@ export interface Plan {
 
 export interface SolveResponse {
   plans: Plan[];
+  mandatory_curso1: string[];
+  mandatory_curso2: string[];
 }
 
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
@@ -116,7 +118,7 @@ export const postOpenPicks = (req: OpenPicksRequest) =>
   });
 
 export interface CautiousPicksRequest {
-  curso2_subjects: string[];
+  constraints: Constraint[];
 }
 
 export interface Dependency {
@@ -125,8 +127,8 @@ export interface Dependency {
 }
 
 export interface CautiousPicksResponse {
-  mandatory_subjects: string[];
-  dependencies: Dependency[];
+  mandatory_curso1: string[];
+  mandatory_curso2: string[];
 }
 
 export const postCautiousPicks = (req: CautiousPicksRequest) =>

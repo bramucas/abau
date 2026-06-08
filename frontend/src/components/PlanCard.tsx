@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import { User, Lock } from "lucide-react";
-import { Dependency, OpenPick, Plan, SolveRequest, postCautiousPicks, postOpenPicks } from "../api/client";
+import { User } from "lucide-react";
+import { OpenPick, Plan, SolveRequest, postOpenPicks } from "../api/client";
 import { SelectModal } from "./SelectModal";
 import { Curso1SubjectCard } from "./Curso1SubjectCard";
 import { Curso2SubjectCard } from "./Curso2SubjectCard";
@@ -47,21 +47,49 @@ function TypeBadge({ type }: { type: string }) {
 }
 
 
-export default function PlanCard({ modality, subjects, degree_scores, open_picks, request }: Plan & { request: SolveRequest }) {
+export default function PlanCard({ 
+  modality, 
+  subjects, 
+  degree_scores, 
+  open_picks, 
+  request,
+  mandatory_curso1,
+  mandatory_curso2
+}: Plan & { 
+  request: SolveRequest;
+  mandatory_curso1: string[];
+  mandatory_curso2: string[];
+}) {
   const [openSlot, setOpenSlot] = useState<number | null>(null);
   const [localOpenPicks, setLocalOpenPicks] = useState<OpenPick[]>(open_picks);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalSlotIndex, setModalSlotIndex] = useState<number | null>(null);
   const [hoveredDegree, setHoveredDegree] = useState<string | null>(null);
   
-  // Single source of truth for curso1 subjects (4 slots)
-  const [curso1Subjects, setCurso1Subjects] = useState<string[]>(() => 
-    subjects.filter((s) => s.course === "curso1").map((s) => s.subject)
-  );
+  // Build initial curso1 subjects from dependencies and mandatory
+  const initialCurso1 = () => {
+    const curso1Set = new Set<string>();
+    
+    // Add dependencies from curso2 subjects
+    subjects.forEach(s => {
+      if (s.course === "curso2") {
+        s.depends_on.forEach(dep => curso1Set.add(dep));
+      }
+    });
+    
+    // Add mandatory curso1 subjects
+    mandatory_curso1.forEach(subj => curso1Set.add(subj));
+    
+    // Convert to array and pad to 4 slots
+    const curso1Array = Array.from(curso1Set);
+    while (curso1Array.length < 4) {
+      curso1Array.push("");
+    }
+    return curso1Array.slice(0, 4);
+  };
   
-  // Cautious picks data
-  const [dependencies, setDependencies] = useState<Dependency[]>([]);
-  const [mandatorySubjects, setMandatorySubjects] = useState<Set<string>>(new Set());
+  // Single source of truth for curso1 subjects (4 slots)
+  const [curso1Subjects, setCurso1Subjects] = useState<string[]>(initialCurso1);
   
   // Initialize all curso2 subjects with mark 10
   const [subjectMarks, setSubjectMarks] = useState<Record<string, number>>(() => {
@@ -73,34 +101,6 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
   });
   
   const containerRef = useRef<HTMLDivElement>(null);
-
-  // Fetch cautious picks on mount
-  useEffect(() => {
-    const fetchCautiousPicks = async () => {
-      const curso2SubjectsList = subjects.filter((s) => s.course === "curso2" && s.subject).map((s) => s.subject);
-      if (curso2SubjectsList.length === 0) return;
-      
-      try {
-        const result = await postCautiousPicks({ curso2_subjects: curso2SubjectsList });
-        setDependencies(result.dependencies);
-        setMandatorySubjects(new Set(result.mandatory_subjects));
-        
-        // Fill curso1Subjects with mandatory subjects (in order)
-        const newCurso1 = [...curso1Subjects];
-        let slotIndex = 0;
-        for (const mandatorySubject of result.mandatory_subjects) {
-          if (slotIndex >= 4) break;
-          newCurso1[slotIndex] = mandatorySubject;
-          slotIndex++;
-        }
-        setCurso1Subjects(newCurso1);
-      } catch (error) {
-        console.error("Failed to fetch cautious picks:", error);
-      }
-    };
-    
-    fetchCautiousPicks();
-  }, []); // Run once on mount
 
   useEffect(() => {
     if (openSlot === null) return;
@@ -115,6 +115,9 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
   
   const byCourse = (course: "curso1" | "curso2") =>
     subjects.filter((s) => s.course === course);
+
+  // Combine mandatory subjects from cautious reasoning
+  const mandatorySubjects = new Set([...mandatory_curso1, ...mandatory_curso2]);
 
   // Extract user-required subjects from constraints
   const userRequiredSubjects = new Set(
@@ -145,15 +148,19 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
   );
 
   // Reverse: curso1 subject → array of { subject, color } for all curso2 subjects that depend on it
-  // Built from cautious picks dependencies
+  // Built from subjects.depends_on
   const s1PinsMap: Record<string, Array<{ subject: string; color: string }>> = {};
-  for (const dep of dependencies) {
-    const colorInfo = s2ColorMap[dep.curso2_subject];
-    if (colorInfo) {
-      (s1PinsMap[dep.curso1_subject] ??= []).push({ 
-        subject: dep.curso2_subject, 
-        color: colorInfo.pin 
-      });
+  for (const s of subjects) {
+    if (s.course === "curso2" && s.subject) {
+      const colorInfo = s2ColorMap[s.subject];
+      if (colorInfo) {
+        for (const dep of s.depends_on) {
+          (s1PinsMap[dep] ??= []).push({ 
+            subject: s.subject, 
+            color: colorInfo.pin 
+          });
+        }
+      }
     }
   }
 
@@ -163,10 +170,8 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
     degreeColorMap[p.degree] = DEGREE_COLORS[i % DEGREE_COLORS.length];
   });
 
-  // All fixed (pinned) subject names — excluded from the selectable dropdown
-  const pinnedSubjects = new Set(
-    subjects.filter((s) => s.course === "curso1" && (s1PinsMap[s.subject]?.length ?? 0) > 0).map((s) => s.subject)
-  );
+  // All pinned (dependency) subject names
+  const pinnedSubjects = new Set(Object.keys(s1PinsMap));
 
   const openModal = (slotIndex: number) => {
     setModalSlotIndex(slotIndex);
@@ -318,7 +323,8 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
             const dependencies = !isEmpty1 ? s1PinsMap[subject] ?? [] : [];
             const isPinned = dependencies.length > 0;
             const isUserRequiredCurso1 = !isEmpty1 && userRequiredCurso1.includes(subject);
-            const isMandatory = !isEmpty1 && mandatorySubjects.has(subject) && !isPinned;
+            // Mandatory from cautious reasoning (not a dependency, not user-required)
+            const isMandatory = !isEmpty1 && mandatory_curso1.includes(subject) && !isPinned && !isUserRequiredCurso1;
             const s2Color = s2ColorMap[s2.subject];
             const nonZeroWeights = s2.weights.filter((w) => w.weight > 0);
 
@@ -333,14 +339,15 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
                     isUserRequired={isUserRequiredCurso1}
                     isMandatory={isMandatory}
                     types={openPicksBySubject[subject] ?? []}
-                    selected={!isPinned && !isUserRequiredCurso1 && !isMandatory}
+                    selected={!isPinned && !isUserRequiredCurso1 && !isMandatory}  // User-selected subjects
                     onSelect={() => !isPinned && !isUserRequiredCurso1 && !isMandatory && setOpenSlot(openSlot === i ? null : i)}
-                    onClear={!isUserRequiredCurso1 && !isPinned && !isMandatory ? () => handleClearSubject(i) : undefined}
+                    onClear={!isPinned && !isUserRequiredCurso1 && !isMandatory ? () => handleClearSubject(i) : undefined}
                   />
                 )}
                 <Curso2SubjectCard
                   subject={s2.subject}
                   isUserRequired={userRequiredSubjects.has(s2.subject)}
+                  isMandatory={mandatorySubjects.has(s2.subject)}
                   types={openPicksBySubject[s2.subject] ?? []}
                   weights={nonZeroWeights}
                   degreeColorMap={degreeColorMap}
@@ -366,7 +373,8 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
                 const dependencies = !isEmpty1 ? s1PinsMap[subject] ?? [] : [];
                 const isPinned = dependencies.length > 0;
                 const isUserRequiredCurso1 = !isEmpty1 && userRequiredCurso1.includes(subject);
-                const isMandatory = !isEmpty1 && mandatorySubjects.has(subject) && !isPinned;
+                // Mandatory from cautious reasoning (not a dependency, not user-required)
+                const isMandatory = !isEmpty1 && mandatory_curso1.includes(subject) && !isPinned && !isUserRequiredCurso1;
 
                 return (
                   <div key={i}>
@@ -380,7 +388,7 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
                         isMandatory={isMandatory}
                         types={openPicksBySubject[subject] ?? []}
                         selected={!isPinned && !isUserRequiredCurso1 && !isMandatory}
-                        onClear={!isUserRequiredCurso1 && !isPinned && !isMandatory ? () => handleClearSubject(i) : undefined}
+                        onClear={!isPinned && !isUserRequiredCurso1 && !isMandatory ? () => handleClearSubject(i) : undefined}
                       />
                     )}
                   </div>
@@ -403,6 +411,7 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
                     key={i}
                     subject={s2.subject}
                     isUserRequired={userRequiredSubjects.has(s2.subject)}
+                    isMandatory={mandatorySubjects.has(s2.subject)}
                     types={openPicksBySubject[s2.subject] ?? []}
                     weights={nonZeroWeights}
                     degreeColorMap={degreeColorMap}
