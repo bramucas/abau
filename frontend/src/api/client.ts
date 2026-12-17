@@ -44,16 +44,18 @@ export interface DegreeScore {
 
 export interface Plan {
   modality: string;
+  /** The 2nd-year subjects of the plan. */
   subjects: SubjectEntry[];
   score: number | null;
   degree_scores: DegreeScore[];
+  /** 1st-year subjects every valid completion of this plan includes (cautious). */
+  mandatory_curso1: string[];
+  /** What each subject can be taken as, and the options for empty 1st-year slots (brave). */
   open_picks: OpenPick[];
 }
 
 export interface SolveResponse {
   plans: Plan[];
-  mandatory_curso1: string[];
-  mandatory_curso2: string[];
 }
 
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
@@ -100,11 +102,13 @@ export const postSolve = (req: SolveRequest) =>
     body: JSON.stringify(req),
   });
 
+/** The plan as the student currently has it, plus the constraints of the original request. */
 export interface OpenPicksRequest {
-  preferences: DegreePreference[];
   modality: string;
   curso2_subjects: string[];
+  /** Every 1st-year subject already in the plan, mandatory or chosen. */
   curso1_fixed: string[];
+  constraints: Constraint[];
 }
 
 export interface OpenPicksResponse {
@@ -113,26 +117,6 @@ export interface OpenPicksResponse {
 
 export const postOpenPicks = (req: OpenPicksRequest) =>
   apiFetch<OpenPicksResponse>("/api/open-picks/", {
-    method: "POST",
-    body: JSON.stringify(req),
-  });
-
-export interface CautiousPicksRequest {
-  constraints: Constraint[];
-}
-
-export interface Dependency {
-  curso2_subject: string;
-  curso1_subject: string;
-}
-
-export interface CautiousPicksResponse {
-  mandatory_curso1: string[];
-  mandatory_curso2: string[];
-}
-
-export const postCautiousPicks = (req: CautiousPicksRequest) =>
-  apiFetch<CautiousPicksResponse>("/api/cautious-picks/", {
     method: "POST",
     body: JSON.stringify(req),
   });

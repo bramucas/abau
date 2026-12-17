@@ -11,7 +11,7 @@ interface Props {
 
 export default function ResultsPage({ request, response, onBack }: Props) {
   const [active, setActive] = useState(0);
-  const { plans, mandatory_curso1, mandatory_curso2 } = response;
+  const { plans } = response;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-50">
@@ -55,12 +55,7 @@ export default function ResultsPage({ request, response, onBack }: Props) {
 
         {plans.map((plan, i) => (
           <div key={i} style={{ display: i === active ? "block" : "none" }}>
-            <PlanCard 
-              {...plan} 
-              request={request}
-              mandatory_curso1={mandatory_curso1}
-              mandatory_curso2={mandatory_curso2}
-            />
+            <PlanCard {...plan} request={request} />
           </div>
         ))}
       </div>
