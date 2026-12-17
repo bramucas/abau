@@ -6,6 +6,7 @@ interface Curso1SubjectCardProps {
   subject: string;
   types?: string[];
   isUserRequired?: boolean;
+  isMandatory?: boolean; // Mandatory from cautious reasoning
   dependencies?: Array<{ subject: string; color: string }>;
   selected?: boolean;
   onSelect?: () => void;
@@ -16,6 +17,7 @@ export function Curso1SubjectCard({
   subject,
   types = [],
   isUserRequired = false,
+  isMandatory = false,
   dependencies = [],
   selected = false,
   onSelect,
@@ -23,13 +25,14 @@ export function Curso1SubjectCard({
 }: Curso1SubjectCardProps) {
   const isPinned = dependencies.length > 0;
 
-  // Pinned or user-required card (fixed, cannot be removed)
-  if (isPinned || isUserRequired) {
+  // Pinned, mandatory, or user-required card (fixed, cannot be removed)
+  if (isPinned || isUserRequired || isMandatory) {
     return (
       <SubjectCardBase
         subject={subject}
         types={types}
         isUserRequired={isUserRequired}
+        isMandatory={isMandatory}
         topRightBadges={
           <>
             {dependencies.map((dep, idx) => (

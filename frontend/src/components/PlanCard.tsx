@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { User } from "lucide-react";
 import { OpenPick, Plan, SolveRequest, postOpenPicks } from "../api/client";
 import { SelectModal } from "./SelectModal";
@@ -47,14 +47,37 @@ function TypeBadge({ type }: { type: string }) {
 }
 
 
-export default function PlanCard({ modality, subjects, degree_scores, open_picks, request }: Plan & { request: SolveRequest }) {
-  const [openSlot, setOpenSlot] = useState<number | null>(null);
-  const [picks, setPicks] = useState<Record<number, string>>({});
+const CURSO1_SLOTS = 4;
+
+interface Curso1Slot {
+  subject: string;
+  /** Fixed by the per-plan cautious reasoning: it cannot be removed. */
+  fixed: boolean;
+}
+
+const EMPTY_SLOT: Curso1Slot = { subject: "", fixed: false };
+
+function initialCurso1Slots(mandatory: string[]): Curso1Slot[] {
+  const slots = mandatory.map((subject) => ({ subject, fixed: true }));
+  while (slots.length < CURSO1_SLOTS) slots.push(EMPTY_SLOT);
+  return slots;
+}
+
+export default function PlanCard({
+  modality,
+  subjects,
+  degree_scores,
+  mandatory_curso1,
+  open_picks,
+  request,
+}: Plan & { request: SolveRequest }) {
+  const [curso1Slots, setCurso1Slots] = useState<Curso1Slot[]>(() => initialCurso1Slots(mandatory_curso1));
   const [localOpenPicks, setLocalOpenPicks] = useState<OpenPick[]>(open_picks);
-  const [modalOpen, setModalOpen] = useState(false);
   const [modalSlotIndex, setModalSlotIndex] = useState<number | null>(null);
   const [hoveredDegree, setHoveredDegree] = useState<string | null>(null);
-  
+  // Only the response to the latest open-picks request may update the plan.
+  const latestRequestId = useRef(0);
+
   // Initialize all curso2 subjects with mark 10
   const [subjectMarks, setSubjectMarks] = useState<Record<string, number>>(() => {
     const initialMarks: Record<string, number> = {};
@@ -63,60 +86,35 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
     });
     return initialMarks;
   });
-  
-  const containerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (openSlot === null) return;
-    const handler = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpenSlot(null);
-      }
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [openSlot]);
-  
-  const byCourse = (course: "curso1" | "curso2") =>
-    subjects.filter((s) => s.course === course);
+  const curso2 = subjects.filter((s) => s.course === "curso2");
 
-  // Extract user-required subjects from constraints
   const userRequiredSubjects = new Set(
     request.constraints
       .filter((c) => c.type === "require_subject")
       .map((c) => c.value)
   );
 
-  // Get curso1 subjects that are user-required and exist in the plan
-  const curso1Subjects = subjects.filter((s) => s.course === "curso1").map((s) => s.subject);
-  const userRequiredCurso1 = Array.from(userRequiredSubjects).filter(
-    (subject) => curso1Subjects.includes(subject)
-  );
-
-  // Check if user forced this modality
   const isModalityForced = request.constraints.some(
     (c) => c.type === "force_modality" && c.value === modality
   );
 
   // Assign a color to every curso2 subject
   const s2ColorMap: Record<string, { bg: string; pin: string }> = {};
-  subjects
-    .filter((s) => s.course === "curso2")
-    .forEach((s, i) => { s2ColorMap[s.subject] = SUBJECT_COLORS[i % SUBJECT_COLORS.length]; });
+  curso2.forEach((s, i) => { s2ColorMap[s.subject] = SUBJECT_COLORS[i % SUBJECT_COLORS.length]; });
 
   // Lookup: subject → types from open_picks
   const openPicksBySubject: Record<string, string[]> = Object.fromEntries(
     localOpenPicks.map((p) => [p.subject, p.types])
   );
 
-  // Reverse: curso1 subject → array of { subject, color } for all curso2 subjects that depend on it
+  // curso1 subject → the curso2 subjects of this plan that depend on it
   const s1PinsMap: Record<string, Array<{ subject: string; color: string }>> = {};
-  for (const s of subjects) {
+  for (const s of curso2) {
     const colorInfo = s2ColorMap[s.subject];
-    if (colorInfo) {
-      for (const dep of s.depends_on) {
-        (s1PinsMap[dep] ??= []).push({ subject: s.subject, color: colorInfo.pin });
-      }
+    if (!s.subject || !colorInfo) continue;
+    for (const dep of s.depends_on) {
+      (s1PinsMap[dep] ??= []).push({ subject: s.subject, color: colorInfo.pin });
     }
   }
 
@@ -126,29 +124,70 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
     degreeColorMap[p.degree] = DEGREE_COLORS[i % DEGREE_COLORS.length];
   });
 
-  // All fixed (pinned) subject names — excluded from the selectable dropdown
-  const pinnedSubjects = new Set(
-    subjects.filter((s) => s.course === "curso1" && (s1PinsMap[s.subject]?.length ?? 0) > 0).map((s) => s.subject)
-  );
-
-  const openModal = (slotIndex: number) => {
-    setModalSlotIndex(slotIndex);
-    setModalOpen(true);
-  };
-
-  const refreshOpenPicks = async (newPicks: Record<number, string>) => {
-    const curso2_subjects = subjects.filter((s) => s.course === "curso2").map((s) => s.subject);
-    const curso1_fixed = [
-      ...Array.from(pinnedSubjects),
-      ...Object.values(newPicks).filter(Boolean),
-    ];
+  const refreshOpenPicks = async (slots: Curso1Slot[]) => {
+    const requestId = ++latestRequestId.current;
     try {
-      const res = await postOpenPicks({ preferences: request.preferences, modality, curso2_subjects, curso1_fixed });
-      setLocalOpenPicks(res.open_picks);
+      const res = await postOpenPicks({
+        modality,
+        curso2_subjects: curso2.map((s) => s.subject).filter(Boolean),
+        curso1_fixed: slots.map((s) => s.subject).filter(Boolean),
+        constraints: request.constraints,
+      });
+      if (requestId === latestRequestId.current) setLocalOpenPicks(res.open_picks);
     } catch {
       // keep previous open_picks on error
     }
   };
+
+  const updateSlot = (index: number, slot: Curso1Slot) => {
+    const slots = curso1Slots.map((s, i) => (i === index ? slot : s));
+    setCurso1Slots(slots);
+    refreshOpenPicks(slots);
+  };
+
+  const renderCurso1Slot = (index: number) => {
+    const { subject, fixed } = curso1Slots[index];
+    if (!subject) return <AddSubjectButton onClick={() => setModalSlotIndex(index)} />;
+
+    // Badges only explain why a fixed subject is there; a chosen one can always be removed.
+    const dependencies = fixed ? s1PinsMap[subject] ?? [] : [];
+    const isUserRequired = fixed && userRequiredSubjects.has(subject);
+    return (
+      <Curso1SubjectCard
+        subject={subject}
+        dependencies={dependencies}
+        isUserRequired={isUserRequired}
+        isMandatory={fixed && dependencies.length === 0 && !isUserRequired}
+        types={openPicksBySubject[subject] ?? []}
+        selected={!fixed}
+        onClear={fixed ? undefined : () => updateSlot(index, EMPTY_SLOT)}
+      />
+    );
+  };
+
+  const renderCurso2Card = (s2: (typeof curso2)[number], key?: number) => (
+    <Curso2SubjectCard
+      key={key}
+      subject={s2.subject}
+      isUserRequired={userRequiredSubjects.has(s2.subject)}
+      types={openPicksBySubject[s2.subject] ?? []}
+      weights={s2.weights.filter((w) => w.weight > 0)}
+      degreeColorMap={degreeColorMap}
+      borderColor={s2ColorMap[s2.subject]?.pin}
+      mark={subjectMarks[s2.subject] ?? 10}
+      onMarkChange={(mark) => handleMarkChange(s2.subject, mark)}
+      isHighlighted={contributingSubjects.has(s2.subject)}
+    />
+  );
+
+  const chosenCurso1 = new Set(curso1Slots.map((s) => s.subject));
+  const modalOptions = localOpenPicks
+    .filter((pick) => pick.course === "curso1" && !chosenCurso1.has(pick.subject))
+    .map((pick) => ({
+      label: pick.subject,
+      value: pick.subject,
+      badge: pick.types.map((t) => <TypeBadge key={t} type={t} />),
+    }));
 
   const handleMarkChange = (subject: string, mark: number) => {
     setSubjectMarks({ ...subjectMarks, [subject]: mark });
@@ -156,9 +195,8 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
 
   const calculateSimulatedScores = () => {
     return degree_scores.map((ds) => {
-      // Get all curso2 subjects and their weighted scores for this degree
-      const curso2Subjects = subjects.filter((s) => s.course === "curso2");
-      const subjectScores = curso2Subjects
+      // Weighted score of every curso2 subject for this degree
+      const subjectScores = curso2
         .map((s) => {
           const weight = s.weights.find((w) => w.degree === ds.degree)?.weight ?? 0;
           const rawMark = subjectMarks[s.subject] ?? 10;
@@ -249,10 +287,9 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
         </div>
       </div>
 
-      <div ref={containerRef} className="space-y-6">
+      <div className="space-y-6">
         {/* Desktop: 2-column grid */}
         <div className="hidden lg:grid lg:grid-cols-2 gap-x-4 gap-y-2">
-          {/* column headers */}
           <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
             1º Bacharelato
           </h4>
@@ -261,48 +298,12 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
           </h4>
 
           {/* paired rows — one card per course per row */}
-          {byCourse("curso1").map((s1, i) => {
-            const s2 = byCourse("curso2")[i];
-            const dependencies = s1PinsMap[s1.subject] ?? [];
-            const isPinned = dependencies.length > 0;
-            const isUserRequiredCurso1 = userRequiredCurso1.includes(s1.subject);
-            const s2Color = s2 ? s2ColorMap[s2.subject] : undefined;
-            const nonZeroWeights = s2?.weights.filter((w) => w.weight > 0) ?? [];
-            const selected = picks[i];
-
-            return (
-              <Fragment key={i}>
-                {isPinned || selected || isUserRequiredCurso1 ? (
-                  <Curso1SubjectCard
-                    subject={selected || s1.subject}
-                    dependencies={dependencies}
-                    isUserRequired={isUserRequiredCurso1}
-                    types={openPicksBySubject[selected || s1.subject] ?? []}
-                    selected={selected ? true : false}
-                    onSelect={() => !selected && !isUserRequiredCurso1 && setOpenSlot(openSlot === i ? null : i)}
-                    onClear={!isUserRequiredCurso1 ? () => { const np = { ...picks, [i]: "" }; setPicks(np); setOpenSlot(null); refreshOpenPicks(np); } : undefined}
-                  />
-                ) : (
-                  <AddSubjectButton onClick={() => openModal(i)} />
-                )}
-                {s2 ? (
-                  <Curso2SubjectCard
-                    subject={s2.subject}
-                    isUserRequired={userRequiredSubjects.has(s2.subject)}
-                    types={openPicksBySubject[s2.subject] ?? []}
-                    weights={nonZeroWeights}
-                    degreeColorMap={degreeColorMap}
-                    borderColor={s2Color?.pin}
-                    mark={subjectMarks[s2.subject] ?? 10}
-                    onMarkChange={(mark) => handleMarkChange(s2.subject, mark)}
-                    isHighlighted={contributingSubjects.has(s2.subject)}
-                  />
-                ) : (
-                  <div />
-                )}
-              </Fragment>
-            );
-          })}
+          {curso2.map((s2, i) => (
+            <Fragment key={i}>
+              {renderCurso1Slot(i)}
+              {renderCurso2Card(s2)}
+            </Fragment>
+          ))}
         </div>
 
         {/* Mobile & Tablet portrait: vertical layout */}
@@ -312,29 +313,7 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
               1º Bacharelato
             </h4>
             <div className="space-y-2">
-              {byCourse("curso1").map((s1, i) => {
-                const dependencies = s1PinsMap[s1.subject] ?? [];
-                const isPinned = dependencies.length > 0;
-                const isUserRequiredCurso1 = userRequiredCurso1.includes(s1.subject);
-                const selected = picks[i];
-
-                return (
-                  <div key={i}>
-                    {isPinned || selected || isUserRequiredCurso1 ? (
-                      <Curso1SubjectCard
-                        subject={selected || s1.subject}
-                        dependencies={dependencies}
-                        isUserRequired={isUserRequiredCurso1}
-                        types={openPicksBySubject[selected || s1.subject] ?? []}
-                        selected={selected ? true : false}
-                        onClear={!isUserRequiredCurso1 ? () => { const np = { ...picks, [i]: "" }; setPicks(np); refreshOpenPicks(np); } : undefined}
-                      />
-                    ) : (
-                      <AddSubjectButton onClick={() => openModal(i)} />
-                    )}
-                  </div>
-                );
-              })}
+              {curso1Slots.map((_, i) => <div key={i}>{renderCurso1Slot(i)}</div>)}
             </div>
           </div>
 
@@ -343,61 +322,22 @@ export default function PlanCard({ modality, subjects, degree_scores, open_picks
               2º Bacharelato
             </h4>
             <div className="space-y-2">
-              {byCourse("curso2").map((s2, i) => {
-                const s2Color = s2ColorMap[s2.subject];
-                const nonZeroWeights = s2.weights.filter((w) => w.weight > 0);
-
-                return (
-                  <Curso2SubjectCard
-                    key={i}
-                    subject={s2.subject}
-                    isUserRequired={userRequiredSubjects.has(s2.subject)}
-                    types={openPicksBySubject[s2.subject] ?? []}
-                    weights={nonZeroWeights}
-                    degreeColorMap={degreeColorMap}
-                    borderColor={s2Color?.pin}
-                    mark={subjectMarks[s2.subject] ?? 10}
-                    onMarkChange={(mark) => handleMarkChange(s2.subject, mark)}
-                    isHighlighted={contributingSubjects.has(s2.subject)}
-                  />
-                );
-              })}
+              {curso2.map((s2, i) => renderCurso2Card(s2, i))}
             </div>
           </div>
         </div>
 
-        {/* Mobile modal for open picks selection */}
-        {modalSlotIndex !== null && (
-          <SelectModal
-            isOpen={modalOpen}
-            onClose={() => setModalOpen(false)}
-            onSelect={(subject) => {
-              const np = { ...picks, [modalSlotIndex]: subject };
-              setPicks(np);
-              const pick = localOpenPicks.find((p) => p.subject === subject);
-              if (pick) {
-                setLocalOpenPicks([...localOpenPicks, pick]);
-              }
-              refreshOpenPicks(np);
-            }}
-            options={localOpenPicks
-              .filter((pick) => {
-                if (pick.course !== "curso1") return false;
-                if (pinnedSubjects.has(pick.subject)) return false;
-                const otherPicks = Object.entries(picks)
-                  .filter(([k]) => Number(k) !== modalSlotIndex)
-                  .map(([, v]) => v);
-                return !otherPicks.includes(pick.subject);
-              })
-              .map((pick) => ({
-                label: pick.subject,
-                value: pick.subject,
-                badge: pick.types.map((t) => <TypeBadge key={t} type={t} />),
-              }))}
-            title="Select subject"
-            searchPlaceholder="Search subjects..."
-          />
-        )}
+        <SelectModal
+          isOpen={modalSlotIndex !== null}
+          onClose={() => setModalSlotIndex(null)}
+          onSelect={(subject) => {
+            if (modalSlotIndex !== null) updateSlot(modalSlotIndex, { subject, fixed: false });
+            setModalSlotIndex(null);
+          }}
+          options={modalOptions}
+          title="Escoller materia"
+          searchPlaceholder="Buscar materias..."
+        />
       </div>
     </div>
   );

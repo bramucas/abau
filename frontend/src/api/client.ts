@@ -44,9 +44,13 @@ export interface DegreeScore {
 
 export interface Plan {
   modality: string;
+  /** The 2nd-year subjects of the plan. */
   subjects: SubjectEntry[];
   score: number | null;
   degree_scores: DegreeScore[];
+  /** 1st-year subjects every valid completion of this plan includes (cautious). */
+  mandatory_curso1: string[];
+  /** What each subject can be taken as, and the options for empty 1st-year slots (brave). */
   open_picks: OpenPick[];
 }
 
@@ -98,11 +102,13 @@ export const postSolve = (req: SolveRequest) =>
     body: JSON.stringify(req),
   });
 
+/** The plan as the student currently has it, plus the constraints of the original request. */
 export interface OpenPicksRequest {
-  preferences: DegreePreference[];
   modality: string;
   curso2_subjects: string[];
+  /** Every 1st-year subject already in the plan, mandatory or chosen. */
   curso1_fixed: string[];
+  constraints: Constraint[];
 }
 
 export interface OpenPicksResponse {

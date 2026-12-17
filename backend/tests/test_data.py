@@ -14,9 +14,9 @@ def test_get_degrees_are_sorted():
 
 def test_get_degrees_contains_known_entries():
     degrees = get_degrees()
-    assert "medicina" in degrees
-    assert "enxeñaria informatica" in degrees
-    assert "psicoloxia" in degrees
+    assert "Medicina" in degrees
+    assert "Enxeñaría Informática" in degrees
+    assert "Psicoloxía" in degrees
 
 
 def test_get_modalities_returns_list():
@@ -27,8 +27,8 @@ def test_get_modalities_returns_list():
 
 def test_get_modalities_contains_known_entries():
     modalities = get_modalities()
-    assert "ciencias" in modalities
-    assert "humanidades" in modalities
+    assert "Ciencias" in modalities
+    assert "Humanidades" in modalities
 
 
 def test_get_subjects_returns_dict():
@@ -45,5 +45,5 @@ def test_get_subjects_curso1_not_empty():
 
 def test_get_subjects_contains_known_entry():
     subjects = get_subjects()
-    assert "matematicas_i" in subjects["curso1"]
-    assert "bioloxia" in subjects["curso2"]
+    assert "Matemáticas I" in subjects["curso1"]
+    assert "Bioloxía" in subjects["curso2"]

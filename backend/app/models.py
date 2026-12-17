@@ -42,10 +42,17 @@ class SubjectEntry(BaseModel):
 
 class Plan(BaseModel):
     modality: str
-    subjects: list[SubjectEntry]
+    subjects: list[SubjectEntry] = Field(..., description="The 2nd-year subjects of the plan")
     score: int | None = None
     degree_scores: list[DegreeScore] = []
-    open_picks: list[OpenPick] = []
+    mandatory_curso1: list[str] = Field(
+        default_factory=list,
+        description="1st-year subjects present in every valid completion of this plan (cautious consequences)",
+    )
+    open_picks: list[OpenPick] = Field(
+        default_factory=list,
+        description="Subjects and types possible in some valid completion of this plan (brave consequences)",
+    )
 
 
 class SolveResponse(BaseModel):
@@ -53,10 +60,12 @@ class SolveResponse(BaseModel):
 
 
 class OpenPicksRequest(BaseModel):
-    preferences: list[DegreePreference]
+    """The plan as the student currently has it, plus the constraints of the original request."""
+
     modality: str
     curso2_subjects: list[str]
-    curso1_fixed: list[str] = []
+    curso1_fixed: list[str] = Field(default_factory=list, description="Every 1st-year subject already in the plan")
+    constraints: list[Constraint] = Field(default_factory=list)
 
 
 class OpenPicksResponse(BaseModel):
