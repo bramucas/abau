@@ -2,10 +2,8 @@
 degree("Belas Artes").
 degree("Deseño").
 degree("Filoloxía Aplicada Galega e Española").
-degree("Español: Estudos Lingüisticos e Literarios").
 degree("Español: Estudos Lingüísticos e Literarios").
 degree("Filoloxía Clásica").
-degree("Filoloxia Clásica").
 degree("Filosofía").
 degree("Galego e Portugués: Estudos Lingüísticos e Literarios").
 degree("Historia").
