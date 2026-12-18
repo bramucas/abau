@@ -12,9 +12,18 @@ class Constraint(BaseModel):
     value: str
 
 
+DEFAULT_IMPORTANCE_DECAY = 0.9
+
+
 class SolveRequest(BaseModel):
     preferences: list[DegreePreference] = Field(..., min_length=1)
     constraints: list[Constraint] = Field(default_factory=list)
+    decay: float = Field(
+        DEFAULT_IMPORTANCE_DECAY,
+        gt=0,
+        le=1,
+        description="Importance kept from one preference rank to the next (1 = all degrees count the same)",
+    )
 
 
 class WeightEntry(BaseModel):

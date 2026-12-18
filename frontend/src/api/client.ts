@@ -17,6 +17,8 @@ export interface Constraint {
 export interface SolveRequest {
   preferences: DegreePreference[];
   constraints: Constraint[];
+  /** Importance kept from one preference rank to the next. The backend uses 0.9 when absent. */
+  decay?: number;
 }
 
 export interface WeightEntry {

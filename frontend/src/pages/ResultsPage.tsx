@@ -31,6 +31,7 @@ export default function ResultsPage({ request, response, onBack }: Props) {
               {plans.length} plan{plans.length !== 1 ? "s" : ""} óptimo
               {plans.length !== 1 ? "s" : ""} atopado
               {plans.length !== 1 ? "s" : ""}
+              {request.decay !== undefined && ` · decaemento ${request.decay.toFixed(2)}`}
             </p>
           </div>
         </div>

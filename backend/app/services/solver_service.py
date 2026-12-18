@@ -128,7 +128,7 @@ def solve(request: SolveRequest) -> SolveResponse | None:
     2. For each plan: cautious for the 1st-year subjects it forces, then brave
        for the types of the fixed subjects and the options for the empty slots.
     """
-    instance_lp = build_instance_lp(request.preferences, request.constraints)
+    instance_lp = build_instance_lp(request.preferences, request.constraints, request.decay)
     logger.debug("Instance:\n%s", instance_lp)
 
     top = _top_plans(instance_lp, MAX_PLANS)

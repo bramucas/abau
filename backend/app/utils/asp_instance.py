@@ -4,28 +4,31 @@ Pure functions: no clingo calls, no I/O. Every string value goes through
 `_asp_string`, so that is the single place to harden quoting.
 """
 
-from app.models import Constraint, DegreePreference
+from app.models import DEFAULT_IMPORTANCE_DECAY, Constraint, DegreePreference
 
 _IMPORTANCE_BASE = 100
-_IMPORTANCE_DECAY = 0.9
 
 
-def rank_to_importance(rank: int) -> int:
+def rank_to_importance(rank: int, decay: float = DEFAULT_IMPORTANCE_DECAY) -> int:
     """Convert a 1-based preference rank into the integer importance used by the objective.
 
-    Rank 1 gets 100 and each following rank gets 90% of the previous one
-    (100, 90, 81, 73, 66...), as described in the paper (section 7.1).
+    Rank 1 gets 100 and each following rank keeps `decay` of the previous one.
+    With the default 0.9: 100, 90, 81, 73, 66..., as described in the paper
+    (section 7.1).
     """
-    return round(_IMPORTANCE_BASE * _IMPORTANCE_DECAY ** (rank - 1))
+    return round(_IMPORTANCE_BASE * decay ** (rank - 1))
 
 
 def _asp_string(value: str) -> str:
     return f'"{value}"'
 
 
-def preference_facts(preferences: list[DegreePreference]) -> list[str]:
+def preference_facts(
+    preferences: list[DegreePreference],
+    decay: float = DEFAULT_IMPORTANCE_DECAY,
+) -> list[str]:
     return [
-        f"importancia({rank_to_importance(p.rank)}, {_asp_string(p.degree)})."
+        f"importancia({rank_to_importance(p.rank, decay)}, {_asp_string(p.degree)})."
         for p in preferences
     ]
 
@@ -46,9 +49,10 @@ def _constraint_rule(constraint: Constraint) -> str:
 def build_instance_lp(
     preferences: list[DegreePreference],
     constraints: list[Constraint],
+    decay: float = DEFAULT_IMPORTANCE_DECAY,
 ) -> str:
     """Instance for the optimisation program: preferences plus user constraints."""
-    lines = preference_facts(preferences)
+    lines = preference_facts(preferences, decay)
     lines += [_constraint_rule(c) for c in constraints]
     return "\n".join(lines)
 

@@ -6,6 +6,8 @@ import ResultsPage from "./pages/ResultsPage";
 export default function App() {
   const [selected, setSelected] = useState<string[]>([]);
   const [constraints, setConstraints] = useState<Constraint[]>([]);
+  // null: decay panel hidden and the backend default is used.
+  const [decay, setDecay] = useState<number | null>(null);
   const [result, setResult] = useState<{ request: SolveRequest; response: SolveResponse } | null>(null);
 
   if (result) {
@@ -18,7 +20,9 @@ export default function App() {
       onSelectedChange={setSelected}
       constraints={constraints}
       onConstraintsChange={setConstraints}
-      onSolve={(preferences, response) => setResult({ request: { preferences, constraints }, response })}
+      decay={decay}
+      onDecayChange={setDecay}
+      onSolve={(request, response) => setResult({ request, response })}
     />
   );
 }

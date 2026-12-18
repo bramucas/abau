@@ -1,3 +1,6 @@
+import pytest
+from pydantic import ValidationError
+
 from app.models import Constraint, DegreePreference, OpenPicksRequest, SolveRequest
 from app.services.solver_service import solve, solve_open_picks
 from app.utils.asp_instance import build_instance_lp
@@ -12,6 +15,22 @@ def test_build_encodes_preferences():
     )
     assert 'importancia(100, "Medicina").' in lp
     assert 'importancia(90, "Psicoloxía").' in lp
+
+
+def test_build_uses_custom_decay():
+    lp = build_instance_lp(
+        [DegreePreference(rank=1, degree="Medicina"), DegreePreference(rank=3, degree="Psicoloxía")],
+        [],
+        decay=0.5,
+    )
+    assert 'importancia(100, "Medicina").' in lp
+    assert 'importancia(25, "Psicoloxía").' in lp
+
+
+@pytest.mark.parametrize("decay", [0, -0.1, 1.01])
+def test_solve_request_rejects_decay_out_of_range(decay):
+    with pytest.raises(ValidationError):
+        SolveRequest(preferences=[DegreePreference(rank=1, degree="Medicina")], decay=decay)
 
 
 def test_build_force_modality():

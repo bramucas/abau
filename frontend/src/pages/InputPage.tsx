@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Constraint,
   DegreePreference,
@@ -6,26 +6,54 @@ import {
   fetchModalities,
   fetchSubjects,
   postSolve,
+  SolveRequest,
   SolveResponse,
   SubjectOption,
 } from "../api/client";
 import ConstraintPanel from "../components/ConstraintPanel";
 import DegreeRanker from "../components/DegreeRanker";
+import DecayPanel, { DEFAULT_DECAY } from "../components/DecayPanel";
+
+// Hidden research option: this many clicks on the title, each within the window of the previous one.
+const SECRET_CLICKS = 5;
+const SECRET_CLICK_WINDOW_MS = 600;
 
 interface Props {
   selected: string[];
   onSelectedChange: (v: string[]) => void;
   constraints: Constraint[];
   onConstraintsChange: (v: Constraint[]) => void;
-  onSolve: (preferences: DegreePreference[], response: SolveResponse) => void;
+  /** null hides the decay panel and leaves the backend default. */
+  decay: number | null;
+  onDecayChange: (v: number | null) => void;
+  onSolve: (request: SolveRequest, response: SolveResponse) => void;
 }
 
-export default function InputPage({ selected, onSelectedChange, constraints, onConstraintsChange, onSolve }: Props) {
+export default function InputPage({
+  selected,
+  onSelectedChange,
+  constraints,
+  onConstraintsChange,
+  decay,
+  onDecayChange,
+  onSolve,
+}: Props) {
   const [degrees, setDegrees] = useState<string[]>([]);
   const [modalities, setModalities] = useState<string[]>([]);
   const [subjects, setSubjects] = useState<SubjectOption[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const titleClicks = useRef({ count: 0, last: 0 });
+
+  const handleTitleClick = () => {
+    const now = Date.now();
+    const clicks = titleClicks.current;
+    clicks.count = now - clicks.last <= SECRET_CLICK_WINDOW_MS ? clicks.count + 1 : 1;
+    clicks.last = now;
+    if (clicks.count < SECRET_CLICKS) return;
+    clicks.count = 0;
+    onDecayChange(decay === null ? DEFAULT_DECAY : null);
+  };
 
   useEffect(() => {
     fetchDegrees().then(setDegrees).catch(console.error);
@@ -38,12 +66,13 @@ export default function InputPage({ selected, onSelectedChange, constraints, onC
     setLoading(true);
     setError(null);
     try {
-      const preferences = selected.map((degree, i) => ({
+      const preferences: DegreePreference[] = selected.map((degree, i) => ({
         rank: i + 1,
         degree,
       }));
-      const response = await postSolve({ preferences, constraints });
-      onSolve(preferences, response);
+      const request: SolveRequest = { preferences, constraints, ...(decay !== null && { decay }) };
+      const response = await postSolve(request);
+      onSolve(request, response);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erro descoñecido");
     } finally {
@@ -55,7 +84,7 @@ export default function InputPage({ selected, onSelectedChange, constraints, onC
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-50">
       <div className="max-w-xl mx-auto px-4 py-12">
         <div className="text-center mb-10">
-          <h1 className="text-4xl font-bold text-indigo-900 tracking-tight mb-2">
+          <h1 className="text-4xl font-bold text-indigo-900 tracking-tight mb-2 select-none" onClick={handleTitleClick}>
             Escolle o teu plan de bacharelato
           </h1>
           <p className="text-gray-500 text-sm">
@@ -82,6 +111,10 @@ export default function InputPage({ selected, onSelectedChange, constraints, onC
             onChange={onConstraintsChange}
           />
         </div>
+
+        {decay !== null && (
+          <DecayPanel decay={decay} ranks={selected.length} onChange={onDecayChange} />
+        )}
 
         {error && (
           <div className="mb-4 px-4 py-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm">
